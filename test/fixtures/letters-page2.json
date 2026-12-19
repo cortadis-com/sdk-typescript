@@ -1,0 +1,6 @@
+{
+  "letters": [
+    { "id": "mail_01JF8ZB1C2D3E4F5G6H7J8K9M0", "sender": "eve@example.com", "recipient": "bot@cortadis.com", "subject": "Old", "body": "old", "received_at": "2026-12-01T00:00:00Z", "direction": "in", "status": "received", "unverified": true, "quarantined": false }
+  ],
+  "next": null
+}
