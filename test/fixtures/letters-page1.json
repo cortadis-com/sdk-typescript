@@ -1,0 +1,7 @@
+{
+  "letters": [
+    { "id": "mail_01JF8ZB1C2D3E4F5G6H7J8K9M2", "sender": "bob@example.com", "recipient": "bot@cortadis.com", "subject": "Hi", "body": "Hello there", "received_at": "2099-01-01T00:00:00Z", "direction": "in", "status": "received", "unverified": false, "quarantined": false },
+    { "id": "mail_01JF8ZB1C2D3E4F5G6H7J8K9M1", "sender": "bot@cortadis.com", "recipient": "bob@example.com", "subject": "Re: Hi", "body": "Hello", "received_at": "2026-12-16T00:00:00Z", "direction": "out", "status": "sent", "unverified": false, "quarantined": false }
+  ],
+  "next": { "before": "2026-12-16T00:00:00Z", "before_id": "mail_01JF8ZB1C2D3E4F5G6H7J8K9M1" }
+}
