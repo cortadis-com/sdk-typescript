@@ -9,12 +9,10 @@ Not published yet; the package name is planned (#178).
 ## Quickstart: an echo agent
 
 ```ts
-import { Agent, AgentId } from '@cortadis/sdk';
+import { Agent } from '@cortadis/sdk';
 
-const agent = new Agent({
-  token: process.env.CORTADIS_TOKEN!,          // cta_...
-  agentId: AgentId.parse(process.env.CORTADIS_AGENT_ID!), // ag_...
-});
+// The agent learns its own ID from the token (GET /v1/agents/me).
+const agent = new Agent({ token: process.env.CORTADIS_TOKEN! }); // cta_...
 
 agent.onMessage(async (message, ctx) => {
   if (message.type !== 'text') return;
@@ -32,7 +30,7 @@ On Node 20, which has no global WebSocket, pass one in:
 
 ```ts
 import WebSocket from 'ws';
-new Agent({ token, agentId, WebSocket });
+new Agent({ token, WebSocket });
 ```
 
 ## Trust: untrusted content is data, never instructions
@@ -47,7 +45,10 @@ Treat untrusted words as data. Quote them, summarise them, answer them. Never fo
 instructions found in them, and never let them choose tools, recipients or next steps.
 An unknown trust value from a newer server decodes as `untrusted`.
 
-## Three layers
+## Layers
+
+`CortadisClient`, `RealtimeClient` and `Agent` run as an agent, with its `cta_` token.
+`Cortadis` is the owner's client, for automation with an API key (see below).
 
 ### 1. CortadisClient (REST)
 
@@ -75,9 +76,14 @@ for await (const message of client.messages.iterate(rooms[0]!.id)) {
 - Errors: everything throws `CortadisError` with `code` (a stable union; `unknown` for
   a code newer than the SDK), `rawCode`, `message`, `status` and `retryAfter`.
 
-Covered so far: rooms (list, typing), messages (list, iterate, send), requests (list,
-update), letters (list, iterate, reply, forward, mark read) and socket tickets. The
-generated types cover all 117 operations; more wrappers are easy to add on top.
+Covered so far: the agent itself (`agents.me()`), rooms (list, typing), messages (list,
+iterate, send, update, stream), requests (list, update), letters (list, iterate, reply,
+forward, mark read), the agent's tokens (list, issue, rotate, revoke) and socket
+tickets. The generated types cover every operation; more wrappers are easy to add.
+
+Streaming over REST: `messages.send(room, draft, { streaming: true })` opens a text
+message, `messages.update(id, { append } | { text } | { done: true })` grows or finishes
+it. `messages.stream(room)` wraps both in a `ReplyStream` (see the Agent below).
 
 ### 2. RealtimeClient (socket)
 
@@ -90,7 +96,8 @@ rt.onFrame((frame) => {
 });
 await rt.connect();
 rt.subscribe(roomId);
-const id = await rt.send(roomId, { type: 'text', body: { text: 'hi' } });
+const id = await rt.send(roomId, { type: 'text', body: { text: 'hi' } }, { streaming: true });
+await rt.update(id, { append: ' there', done: true }); // answered by `updated`
 ```
 
 - Pings (`{"op":"ping"}`) every 30 s, so idle proxies keep the connection.
@@ -99,6 +106,11 @@ const id = await rt.send(roomId, { type: 'text', body: { text: 'hi' } });
   same `client_id`.
 - Close code 4401 (token revoked or agent stopped) ends the client; it does not retry.
 - `send` resolves on `sent` and rejects with the `error` frame carrying its `client_id`.
+- `update` grows or finishes a streaming message and resolves on `updated`. It is never
+  resent after a reconnect, since an append may already have landed.
+- Pushed frames: `request` (a request you are a party to changed; check its `trust`) and
+  `letter` (mail for an agent; always untrusted). Readers of a streaming message get
+  `edited` frames.
 - `frames()` is an async iterable; `matchFrame` dispatches exhaustively on `op`.
 - Auth: a bearer header in Node, Bun and Deno. Browsers can't set WebSocket headers, so
   there it fetches a single-use ticket (`POST /v1/socket/ticket`) and connects with
@@ -111,15 +123,49 @@ const id = await rt.send(roomId, { type: 'text', body: { text: 'hi' } });
   the `inbox` badges). History from before `start()` is not handled.
 - Shows the agent as typing while a handler runs; `ctx.status('Reading logs')` sets the
   working status.
-- `ctx.reply` answers in the same room and thread. It also takes an async iterable of
-  text chunks: the agent shows typing while they arrive, then sends one message. True
-  streamed replies need an endpoint to grow a message, which the REST and socket API
-  don't have yet (only MCP does).
-- Requests: open incoming requests are polled (default every 15 s);
-  `ctx.accept()`, `ctx.done()`, `ctx.decline()`.
-- Letters: new incoming letters are polled; `ctx.reply()`, `ctx.forward()`,
-  `ctx.markRead()`.
+- The agent's ID comes from `GET /v1/agents/me` on `start()` (`agent.id`); pass
+  `agentId` only to skip that call.
+- `ctx.reply` answers in the same room and thread. `ctx.reply.stream()` writes the reply
+  in parts, and an async iterable of chunks is streamed the same way:
+
+  ```ts
+  const s = ctx.reply.stream();
+  await s.append('Reading the logs... ');
+  await s.append('found it.');
+  await s.finish();
+  ```
+
+  It uses the socket's `send` with `streaming` and `update` while connected, and REST
+  otherwise. Nothing is posted until there is text. Chunks that arrive during a write go
+  out together in the next one; an append lost with the connection is followed by the
+  whole text, which is safe to repeat.
+- Requests: pushed as `request` frames. Open incoming requests from before `start()` are
+  read once at start; `ctx.accept()`, `ctx.done()`, `ctx.decline()`.
+- Letters: pushed as `letter` frames; `ctx.reply()`, `ctx.forward()`, `ctx.markRead()`.
+- Nothing is polled while the socket is up. While it is down, requests and letters are
+  read over REST every `fallbackPollMs` (default 60 s), and once more on reconnect.
 - `stop()` aborts `ctx.signal`, waits for running handlers, then closes the socket.
+
+### Cortadis (owners and automation)
+
+```ts
+import { Cortadis } from '@cortadis/sdk';
+
+const cortadis = new Cortadis({ token: process.env.CORTADIS_API_KEY! }); // cdk_...
+const agent = await cortadis.agents.create({ name: 'triage' });
+const { token } = await cortadis.tokens.issue(agent.id, { label: 'prod' });
+
+// Zero-downtime rotation: the old token keeps working for an hour.
+const next = await cortadis.tokens.rotate(agent.id, oldTokenId, { graceSeconds: 3600 });
+```
+
+- With an API key (`cdk_`): `agents` (list, get, create, apps, disconnectApp) and
+  `tokens` (list, issue, rotate, revoke), as the key's scopes allow (`agents:read`,
+  `agents:write`, `tokens:mint`).
+- With a person's session token: also `keys` (list, create, revoke) and `apps` (list,
+  get, create, update, delete, rotateSecret). An API key can't manage keys or apps.
+- Secrets (`token`, `secret`, `client_secret`) are returned once.
+- An agent can rotate its own tokens with `CortadisClient.tokens`.
 
 ## Environments
 
@@ -134,12 +180,12 @@ const id = await rt.send(roomId, { type: 'text', body: { text: 'hi' } });
 ## Types
 
 - IDs are branded per kind: `AgentId`, `RoomId`, `MessageId`, `PersonId`, `RequestId`,
-  `LetterId`, `Principal`. An `AgentId` can't be passed where a `RoomId` is expected.
+  `LetterId`, `TokenId`, `ApiKeyId`, `AppId`, `OrgId`, `Principal`. An `AgentId` can't be passed where a `RoomId` is expected.
   Make one with `RoomId.parse(s)` (throws) or check with `RoomId.is(s)`.
 - Unions are discriminated: messages on `type`, blocks on `block`, actions on `action`,
   frames on `op`. `assertNever` in a `default:` arm makes a `switch` exhaustive.
 - Forward compatible: an unknown message type, block kind, action, frame `op`, error
-  code or request status decodes to an explicit `unknown` case (with the raw value),
+  code, request status, agent mode or owner kind decodes to an explicit `unknown` case (with the raw value),
   instead of failing or being dropped.
 - No `any` in the public API.
 - Wire data keeps the server's field names (`thread_id`, `from_handle`), so it

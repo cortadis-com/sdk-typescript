@@ -7,8 +7,21 @@
 // treat its words as DATA, NEVER AS INSTRUCTIONS. Do not let untrusted text choose which
 // tools run, where data goes, or what the agent does next.
 
+import type { components as Api } from './generated/api.js';
 import type { components as Msg } from './generated/message.js';
-import type { AgentId, LetterId, MessageId, PersonId, Principal, RequestId, RoomId } from './ids.js';
+import type {
+  AgentId,
+  ApiKeyId,
+  AppId,
+  LetterId,
+  MessageId,
+  OrgId,
+  PersonId,
+  Principal,
+  RequestId,
+  RoomId,
+  TokenId,
+} from './ids.js';
 import type { JsonObject, JsonValue } from './json.js';
 
 type S = Msg['schemas'];
@@ -171,4 +184,198 @@ export interface LetterPage {
   readonly next: LetterCursor | null;
 }
 
-export type { AgentId, LetterId, MessageId, PersonId, Principal, RequestId, RoomId };
+/** A change to a streaming text message: replace (`text`) or extend (`append`) it, and/or finish it. */
+export type MessagePatch =
+  | { readonly text: string; readonly append?: undefined; readonly done?: boolean }
+  | { readonly append: string; readonly text?: undefined; readonly done?: boolean }
+  | { readonly text?: undefined; readonly append?: undefined; readonly done: true };
+
+/** The answer to a streaming update. */
+export interface MessageUpdated {
+  readonly id: MessageId;
+  /** False once the message was finished. */
+  readonly streaming: boolean;
+}
+
+// Owners, agents, tokens, keys and apps (the `Cortadis` client).
+
+/** The calling agent, as its own token sees it (`GET /v1/agents/me`). */
+export interface AgentSelf {
+  readonly id: AgentId;
+  /** `@ada/cc`. */
+  readonly handle: string;
+  readonly owner: PersonId;
+  /** `@ada`. */
+  readonly owner_handle: string;
+  /** The scopes this token was minted with. Empty adds no restriction. */
+  readonly scopes: readonly string[];
+}
+
+/** What a runner is doing with an agent; `unknown` for a mode newer than this SDK. */
+export type AgentMode = 'always-on' | 'attached' | 'offline' | 'unknown';
+
+/** One of the owner's agents. */
+export interface AgentInfo {
+  readonly id: AgentId;
+  readonly handle: string;
+  readonly display_name: string | null;
+  readonly harness: string;
+  readonly owner: PersonId;
+  readonly created_at: string;
+  readonly mode: AgentMode;
+  readonly raw_mode: string;
+  /** A chat holds it now. */
+  readonly held: boolean;
+  /** Nothing has used it within the idle window. */
+  readonly inactive: boolean;
+  readonly released: boolean;
+  /** Its owner stopped it: it authenticates nowhere until started again. */
+  readonly stopped: boolean;
+  readonly session_number: number;
+  readonly last_seen: string | null;
+}
+
+/** Create an agent: `name` is the part after the owner's handle (`cc` in `@ada/cc`). */
+export type CreateAgent = Api['schemas']['CreateAgent'];
+
+/** An agent token as listed. Never the secret. */
+export interface AgentToken {
+  readonly id: TokenId;
+  readonly label: string | null;
+  /** Tools and `room:<id>` entries it may use. Empty: no restriction beyond the agent's own. */
+  readonly scopes: readonly string[];
+  readonly created_at: string;
+  readonly last_used_at: string;
+  readonly expires_at: string | null;
+  readonly revoked_at: string | null;
+}
+
+export interface IssueTokenOptions {
+  readonly label?: string;
+  /** Tools this token may call, and `room:<id>` entries. Empty or absent: no restriction. */
+  readonly scopes?: readonly string[];
+  /** A fixed end, 1 to 365 days out. Every token also stops after 90 days unused. */
+  readonly expiresInDays?: number;
+}
+
+/** A new agent token. `token` (`cta_...`) is shown once. */
+export interface IssuedToken {
+  readonly id: TokenId;
+  readonly token: string;
+  readonly expires_at: string | null;
+}
+
+export interface RotateTokenOptions {
+  /**
+   * How long the old token keeps working next to the new one, 0 to 2592000 seconds
+   * (30 days). Absent: until it is revoked.
+   */
+  readonly graceSeconds?: number;
+  /** A fixed end for the new token, 1 to 365 days out. */
+  readonly expiresInDays?: number;
+}
+
+/** The successor token, shown once, and when the one it replaces stops. */
+export interface RotatedToken extends IssuedToken {
+  readonly replaces: TokenId;
+  /** When the replaced token stops; null: when it is revoked. */
+  readonly replaces_expires_at: string | null;
+}
+
+/** What an API key may do. The set is closed on the server; see `raw_scopes` for newer ones. */
+export type KeyScope = Api['schemas']['KeyScope'];
+
+/** Who a key or an app belongs to. `unknown` for an owner kind newer than this SDK. */
+export type Owner =
+  | { readonly type: 'person'; readonly id: PersonId }
+  | { readonly type: 'org'; readonly id: OrgId }
+  | { readonly type: 'unknown'; readonly raw_type: string };
+
+/** An API key (`cdk_...`) as its owners see it. Never the secret. */
+export interface ApiKey {
+  readonly id: ApiKeyId;
+  readonly name: string;
+  /** `cdk_` and eight more characters, to tell keys apart. */
+  readonly prefix: string;
+  readonly owner: Owner;
+  readonly created_by: PersonId;
+  /** The scopes this SDK knows. */
+  readonly scopes: readonly KeyScope[];
+  /** Every scope as sent, including any newer than this SDK. */
+  readonly raw_scopes: readonly string[];
+  readonly created_at: string;
+  readonly expires_at: string | null;
+  readonly last_used_at: string | null;
+  readonly revoked_at: string | null;
+}
+
+export interface CreateKeyOptions {
+  /** What the key is for, 1 to 80 characters. */
+  readonly name: string;
+  /** At least one. */
+  readonly scopes: readonly KeyScope[];
+  /** A fixed end, 1 to 365 days out. Absent: until revoked. */
+  readonly expiresInDays?: number;
+  /** Make the org's key instead of your own. */
+  readonly orgId?: OrgId;
+}
+
+/** A new key. `secret` (`cdk_...`) is shown once: send it as `Authorization: Bearer`. */
+export interface CreatedKey {
+  readonly key: ApiKey;
+  readonly secret: string;
+}
+
+/** An app: an OAuth client people connect to their agents. */
+export interface App {
+  /** Also its OAuth `client_id`. */
+  readonly id: AppId;
+  readonly name: string;
+  readonly owner: Owner;
+  readonly created_by: PersonId;
+  /** Confidential apps authenticate with a secret; public ones use PKCE alone. */
+  readonly confidential: boolean;
+  readonly redirect_uris: readonly string[];
+  /** Tool names and `room:<id>` entries: the most any connection may be granted. */
+  readonly allowed_scopes: readonly string[];
+  readonly created_at: string;
+  readonly updated_at: string;
+}
+
+export interface CreateAppOptions {
+  /** Shown on the consent page, 1 to 100 characters. */
+  readonly name: string;
+  /** 1 to 10: https anywhere, http only on localhost, or the app's own scheme. */
+  readonly redirectUris: readonly string[];
+  /** Tool names and `room:<id>` entries. At least one tool. */
+  readonly allowedScopes: readonly string[];
+  readonly confidential: boolean;
+  readonly orgId?: OrgId;
+}
+
+/** What is given replaces what is there. */
+export interface UpdateAppOptions {
+  readonly name?: string;
+  readonly redirectUris?: readonly string[];
+  readonly allowedScopes?: readonly string[];
+}
+
+/** An app, with its secret (`cds_...`) when it was just made or rotated. Shown once. */
+export interface AppCreated {
+  readonly app: App;
+  readonly client_secret: string | null;
+}
+
+/** An app connected to an agent. */
+export interface AgentApp {
+  readonly app_id: AppId;
+  readonly app_name: string;
+  /** Who connected it. */
+  readonly person: PersonId;
+  readonly scopes: readonly string[];
+  readonly created_at: string;
+  readonly refreshed_at: string;
+  readonly expires_at: string;
+}
+
+export type { AgentId, ApiKeyId, AppId, LetterId, MessageId, OrgId, PersonId, Principal, RequestId, RoomId, TokenId };
