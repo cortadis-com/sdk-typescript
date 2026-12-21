@@ -11,6 +11,7 @@ import {
   matchFrame,
 } from '../src/index.js';
 import { AGENT, ROOM, textMessage } from './mock-server.js';
+import { firstItem } from './mock-api.js';
 
 describe('typed IDs', () => {
   it('parses and brands by prefix', () => {
@@ -94,6 +95,25 @@ describe('frames', () => {
     expect(err).toMatchObject({ op: 'error', code: 'unknown', raw_code: 'teapot', op_ref: 'send' });
   });
 
+  it('decodes pushed requests and letters, and streaming answers', () => {
+    const request = firstItem('requests.json', 'requests');
+    expect(decodeServerFrame({ op: 'request', request })).toMatchObject({ op: 'request', request: { id: request['id'], trust: 'untrusted' } });
+    const letter = firstItem('letters-page1.json', 'letters');
+    // A letter is untrusted whatever the frame says.
+    expect(decodeServerFrame({ op: 'letter', agent: AGENT, trust: 'connected', letter })).toMatchObject({
+      op: 'letter',
+      agent: AGENT,
+      trust: 'untrusted',
+      letter: { subject: 'Hi', trust: 'untrusted' },
+    });
+    expect(decodeServerFrame({ op: 'updated', client_id: 'c1', id: 'msg_01JF8Z9Q3W6M2T4N5P7R8S9V0X', streaming: false })).toEqual({
+      op: 'updated',
+      client_id: 'c1',
+      id: 'msg_01JF8Z9Q3W6M2T4N5P7R8S9V0X',
+      streaming: false,
+    });
+  });
+
   it('dispatches with matchFrame', () => {
     const frame: ServerFrame = decodeServerFrame({ op: 'subscribed', room: ROOM, seq: 7 });
     const out = matchFrame(frame, {
@@ -105,6 +125,9 @@ describe('frames', () => {
       typing: () => 'typing',
       inbox: () => 'inbox',
       sent: () => 'sent',
+      updated: () => 'updated',
+      request: () => 'request',
+      letter: () => 'letter',
       error: () => 'error',
       pong: () => 'pong',
       unknown: () => 'unknown',
