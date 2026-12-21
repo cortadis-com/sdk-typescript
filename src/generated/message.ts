@@ -60,6 +60,14 @@ export type components = {
             before: number;
             label: string;
         };
+        /**
+         * @description A rich card, picked by `block`.
+         *
+         *     Readers decode a `block` they don't know as [`Block::Unknown`], keeping its JSON, so
+         *     one new block kind never makes a whole message body unreadable; render the summary
+         *     for it. Writers can't send one: validation refuses it. The derive is `remote = "Self"`
+         *     so the impls below can add that fallback and still report the known kinds' errors.
+         */
         Block: {
             /** @constant */
             block: "tools";
