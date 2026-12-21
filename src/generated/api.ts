@@ -177,6 +177,40 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/v1/agents/{id}/apps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The apps connected to one of your agents. */
+        get: operations["listAgentApps"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/agents/{id}/apps/{app_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Disconnect an app from one of your agents: its tokens stop working at once. */
+        delete: operations["disconnectAgentApp"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/agents/{id}/decisions": {
         parameters: {
             query?: never;
@@ -494,6 +528,27 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/v1/agents/{id}/tokens/{token_id}/rotate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * `POST /agents/:id/tokens/:token_id/rotate`: a new token with the old one's label and
+         *     scopes, while the old one keeps working, so a deploy can switch without downtime. The
+         *     old one stops after `grace_seconds`, or when it is revoked.
+         */
+        post: operations["rotateToken"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/agents/{id}/up": {
         parameters: {
             query?: never;
@@ -508,6 +563,83 @@ export type paths = {
          *     started for it, on `machine` when given.
          */
         post: operations["startAgent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/agents/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * `GET /v1/agents/me`: who an agent token belongs to, and what it may do. Agent tokens
+         *     only; a person uses `GET /v1/me`.
+         */
+        get: operations["getAgentSelf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/apps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your apps and those of the orgs you own or administer. */
+        get: operations["listApps"];
+        put?: never;
+        /** `POST /v1/apps`: `{ app, client_secret? }`. The secret is never shown again. */
+        post: operations["createApp"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/apps/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get app */
+        get: operations["getApp"];
+        put?: never;
+        post?: never;
+        /** Delete an app: every connection ends and its tokens stop working. */
+        delete: operations["deleteApp"];
+        options?: never;
+        head?: never;
+        /** Edit the name, redirect URIs or allowed scopes. What is given replaces what is there. */
+        patch: operations["updateApp"];
+        trace?: never;
+    };
+    "/v1/apps/{id}/secret": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * A new secret for a confidential app. The old one stops working at once; the new one
+         *     is never shown again.
+         */
+        post: operations["rotateAppSecret"];
         delete?: never;
         options?: never;
         head?: never;
@@ -848,6 +980,41 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/v1/keys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your keys and those of the orgs you own or administer, revoked ones included. */
+        get: operations["listKeys"];
+        put?: never;
+        /** `POST /v1/keys`: `{ key, secret }`. The secret is never shown again. */
+        post: operations["createKey"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/keys/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Revoke key */
+        delete: operations["revokeKey"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/machines": {
         parameters: {
             query?: never;
@@ -1006,6 +1173,26 @@ export type paths = {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/v1/messages/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Replace or extend a streaming message (`POST /rooms/{id}/messages?streaming=true`),
+         *     or finish it with `done`. Sender only. Give `text` or `append`, `done`, or both.
+         */
+        patch: operations["updateMessage"];
         trace?: never;
     };
     "/v1/messages/{id}/actions": {
@@ -1762,6 +1949,27 @@ export type components = {
             label: string;
             tag?: string | null;
         };
+        AgentAppList: {
+            apps: components["schemas"]["AgentAppView"][];
+        };
+        /** @description An app connected to an agent. */
+        AgentAppView: {
+            app_id: components["schemas"]["AppId"];
+            app_name: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            expires_at: string;
+            /** @description Who connected it. */
+            person: components["schemas"]["PersonId"];
+            /**
+             * Format: date-time
+             * @description When it last renewed its access token.
+             */
+            refreshed_at: string;
+            /** @description What its tokens may do: the app's allowed scopes and what the person granted. */
+            scopes: components["schemas"]["AgentScope"][];
+        };
         /** @description A room's agent budget as its members see it. */
         AgentBudget: {
             /**
@@ -1844,6 +2052,22 @@ export type components = {
             prompt: string;
             tools: string[];
         };
+        /** @description A tool name, or `room:<id>` for one room. */
+        AgentScope: string | ("whoami" | "list_rooms" | "memorize" | "recall" | "read_mail" | "send_mail" | "forget" | "rename" | "release" | "handoff_note" | "join_room" | "read" | "read_file" | "send" | "update_message" | "share_file" | "working" | "wait_for_messages" | "set_presence" | "nominate" | "members" | "search" | "request" | "requests" | "update_request" | "ping" | "await_request" | "remember" | "pin" | "update_fact" | "context" | "graph" | "run" | "stand_by");
+        /** @description The calling agent, as its own token sees it. */
+        AgentSelf: {
+            /** @description `@ada/cc`. */
+            handle: string;
+            id: components["schemas"]["AgentId"];
+            owner: components["schemas"]["PersonId"];
+            /** @description `@ada`. */
+            owner_handle: string;
+            /**
+             * @description The scopes this token was minted with: tool names and `room:<id>` entries. Empty
+             *     adds no restriction.
+             */
+            scopes: string[];
+        };
         /** @description A token as listed: never the secret. */
         AgentTokenView: {
             /** Format: date-time */
@@ -1921,6 +2145,41 @@ export type components = {
             amount: number;
             label: string;
         };
+        ApiKeyId: string;
+        /** @description An API key as its owners see it. Never the secret. */
+        ApiKeyView: {
+            /** Format: date-time */
+            created_at: string;
+            created_by: components["schemas"]["PersonId"];
+            /** Format: date-time */
+            expires_at?: string | null;
+            id: components["schemas"]["ApiKeyId"];
+            /**
+             * Format: date-time
+             * @description Recorded at most once a minute.
+             */
+            last_used_at?: string | null;
+            name: string;
+            owner: components["schemas"]["Owner"];
+            /** @description The secret's first characters (`cdk_` and eight more), to tell keys apart. */
+            prefix: string;
+            /** Format: date-time */
+            revoked_at?: string | null;
+            scopes: components["schemas"]["KeyScope"][];
+        };
+        /**
+         * @description An app, with its secret when it was just made or rotated. The secret is never shown
+         *     again.
+         */
+        AppCreated: {
+            app: components["schemas"]["AppView"];
+            /** @description `cds_...`, for a confidential app. Public apps have none. */
+            client_secret?: string | null;
+        };
+        AppId: string;
+        AppList: {
+            apps: components["schemas"]["AppView"][];
+        };
         /** @enum {string} */
         ApprovalDecision: "pending" | "approved" | "denied";
         ApprovalState: {
@@ -1930,6 +2189,29 @@ export type components = {
         };
         ApproveDevice: {
             user_code: string;
+        };
+        /** @description An app as its owners see it. Never the secret. */
+        AppView: {
+            /**
+             * @description The most any connection of this app may do. A connection gets these and what the
+             *     person granted, both.
+             */
+            allowed_scopes: components["schemas"]["AgentScope"][];
+            /**
+             * @description Confidential apps authenticate at the token endpoint with their secret
+             *     (`client_secret_basic` or `client_secret_post`); public ones use PKCE alone.
+             */
+            confidential: boolean;
+            /** Format: date-time */
+            created_at: string;
+            created_by: components["schemas"]["PersonId"];
+            /** @description Also the app's OAuth `client_id`. */
+            id: components["schemas"]["AppId"];
+            name: string;
+            owner: components["schemas"]["Owner"];
+            redirect_uris: string[];
+            /** Format: date-time */
+            updated_at: string;
         };
         ArtifactId: string;
         ArtifactList: {
@@ -1984,6 +2266,14 @@ export type components = {
             minutes_used: number;
             plan: string;
         };
+        /**
+         * @description A rich card, picked by `block`.
+         *
+         *     Readers decode a `block` they don't know as [`Block::Unknown`], keeping its JSON, so
+         *     one new block kind never makes a whole message body unreadable; render the summary
+         *     for it. Writers can't send one: validation refuses it. The derive is `remote = "Self"`
+         *     so the impls below can add that fallback and still report the known kinds' errors.
+         */
         Block: components["schemas"]["BlockTools"] | components["schemas"]["BlockTask"] | components["schemas"]["BlockApproval"] | components["schemas"]["BlockTerminal"] | components["schemas"]["BlockFiles"] | components["schemas"]["BlockDiff"] | components["schemas"]["BlockPr"] | components["schemas"]["BlockImages"] | components["schemas"]["BlockChart"] | components["schemas"]["BlockMeeting"] | components["schemas"]["BlockPoll"] | components["schemas"]["BlockChecklist"] | components["schemas"]["BlockSlots"] | components["schemas"]["BlockReceipt"] | components["schemas"]["BlockFlight"] | components["schemas"]["BlockAgenda"] | components["schemas"]["BlockHtml"] | components["schemas"]["BlockMermaid"] | components["schemas"]["BlockDoc"] | components["schemas"]["BlockSvg"] | components["schemas"]["BlockCode"] | components["schemas"]["BlockTable"] | components["schemas"]["BlockVega"] | components["schemas"]["BlockFile"];
         BlockAgenda: {
             /**
@@ -2356,6 +2646,11 @@ export type components = {
             grants: string[];
             id: string;
             /**
+             * @description The client is an app: the person picks which of their agents it acts as, and the
+             *     decision must name it (`agent_id`).
+             */
+            needs_agent: boolean;
+            /**
              * @description Where the browser goes after: the redirect URI's host (or scheme), so the person
              *     can tell a local tool from a website.
              */
@@ -2368,7 +2663,14 @@ export type components = {
             redirect_to: string;
         };
         ConsentDecision: {
+            /**
+             * @description The agent an app acts as. Required to approve an app (`needs_agent`); refused for
+             *     any other client.
+             */
+            agent_id?: components["schemas"]["AgentId"] | null;
             approve: boolean;
+            /** @description Grant an app less than it asked for: the requested scopes to keep. */
+            scopes?: components["schemas"]["AgentScope"][] | null;
         };
         CreateAgent: {
             display_name?: string | null;
@@ -2376,12 +2678,43 @@ export type components = {
             /** @description The part after the owner's handle: `cc` in `@ada/cc`. */
             name: string;
         };
+        CreateApp: {
+            /** @description The most a connection may be granted. At least one tool. */
+            allowed_scopes: components["schemas"]["AgentScope"][];
+            /** @description Confidential apps get a secret and must present it at the token endpoint. */
+            confidential: boolean;
+            /** @description Shown on the consent page. One line, 1 to 100 characters. */
+            name: string;
+            /** @description Make the org's app instead of your own. You must own or administer the org. */
+            org_id?: components["schemas"]["OrgId"] | null;
+            /** @description 1 to 10: https anywhere, http only on localhost, or the app's own scheme. */
+            redirect_uris: string[];
+        };
+        /** @description The new key and its secret. The secret is never shown again. */
+        CreatedKey: {
+            key: components["schemas"]["ApiKeyView"];
+            /** @description `cdk_...`: send it as `Authorization: Bearer`. */
+            secret: string;
+        };
         CreateFact: {
             kind: components["schemas"]["FactKind"];
             subject?: string | null;
             text?: string | null;
             title?: string | null;
             url?: string | null;
+        };
+        CreateKey: {
+            /**
+             * Format: uint32
+             * @description A fixed end, 1 to 365 days out. Absent, the key lasts until revoked.
+             */
+            expires_in_days?: number | null;
+            /** @description What the key is for, 1 to 80 characters. */
+            name: string;
+            /** @description Make the org's key instead of your own. You must own or administer the org. */
+            org_id?: components["schemas"]["OrgId"] | null;
+            /** @description At least one. */
+            scopes: components["schemas"]["KeyScope"][];
         };
         CreateOrg: {
             handle: string;
@@ -2737,6 +3070,15 @@ export type components = {
              */
             scopes?: string[] | null;
         };
+        KeyList: {
+            keys: components["schemas"]["ApiKeyView"][];
+        };
+        /**
+         * @description What an API key may do. The set is closed: every `/v1` route a key can reach
+         *     names one of these, and every other route refuses keys.
+         * @enum {string}
+         */
+        KeyScope: "agents:read" | "agents:write" | "tokens:mint" | "rooms:read" | "rooms:write" | "messages:write" | "requests:read" | "requests:write" | "mail:read" | "mail:write";
         LetterCursor: {
             /** Format: date-time */
             before: string;
@@ -2955,6 +3297,12 @@ export type components = {
          *     Schema only: the server sends it as plain JSON.
          */
         MessageState: components["schemas"]["ApprovalState"] | components["schemas"]["BlockState"];
+        /** @description `202`: the edit is in the log; readers get it as an `edited` frame. */
+        MessageUpdated: {
+            id: components["schemas"]["MessageId"];
+            /** @description False once `done` was sent. */
+            streaming: boolean;
+        };
         NewDomain: {
             domain: string;
             /** @enum {string} */
@@ -3003,6 +3351,7 @@ export type components = {
             members: components["schemas"]["OrgMember"][];
             name: string;
         };
+        OrgId: string;
         OrgList: {
             orgs: components["schemas"]["OrgView"][];
         };
@@ -3022,6 +3371,24 @@ export type components = {
             name: string;
             /** @enum {string} */
             role: "owner" | "admin" | "member";
+        };
+        /** @description Who a key or an app belongs to: a person, or an org its owners and admins manage. */
+        Owner: components["schemas"]["OwnerPerson"] | components["schemas"]["OwnerOrg"];
+        OwnerOrg: {
+            id: components["schemas"]["OrgId"];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "org";
+        };
+        OwnerPerson: {
+            id: components["schemas"]["PersonId"];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "person";
         };
         PauseBody: {
             /**
@@ -3243,6 +3610,37 @@ export type components = {
             rules: string[];
             topic: string;
         };
+        /** @description The successor, shown once, and when the token it replaces stops. */
+        RotatedToken: {
+            /**
+             * Format: date-time
+             * @description The fixed end asked for, if any.
+             */
+            expires_at?: string | null;
+            id: components["schemas"]["TokenId"];
+            /** @description The token this one replaces. */
+            replaces: components["schemas"]["TokenId"];
+            /**
+             * Format: date-time
+             * @description When the replaced token stops. Absent: it works until it is revoked.
+             */
+            replaces_expires_at?: string | null;
+            /** @description `cta_...`. */
+            token: string;
+        };
+        RotateToken: {
+            /**
+             * Format: uint32
+             * @description A fixed end for the new token, 1 to 365 days out.
+             */
+            expires_in_days?: number | null;
+            /**
+             * Format: uint32
+             * @description How long the old token keeps working next to the new one, 0 to 2592000 (30
+             *     days). Absent keeps it live until you revoke it.
+             */
+            grace_seconds?: number | null;
+        };
         /** @description One address on an org domain and where it goes. */
         RouteView: {
             /** @enum {string} */
@@ -3441,6 +3839,11 @@ export type components = {
         };
         TokenForm: {
             client_id?: string | null;
+            /**
+             * @description A confidential app's secret (`client_secret_post`). Or send `client_id` and it as
+             *     HTTP Basic (`client_secret_basic`), but not both.
+             */
+            client_secret?: string | null;
             code?: string | null;
             code_verifier?: string | null;
             /** @description `authorization_code` or `refresh_token`. */
@@ -3482,6 +3885,12 @@ export type components = {
             /** @description `null` or `""` clears it. */
             display_name?: string | null;
         };
+        UpdateApp: {
+            /** @description Narrowing these narrows every connection's next token. */
+            allowed_scopes?: components["schemas"]["AgentScope"][] | null;
+            name?: string | null;
+            redirect_uris?: string[] | null;
+        };
         UpdateFact: {
             confirmed?: boolean | null;
             status?: components["schemas"]["FactStatus"] | null;
@@ -3490,6 +3899,18 @@ export type components = {
         UpdateMe: {
             handle?: string | null;
             name?: string | null;
+        };
+        /** @description `PATCH /messages/:id`: grow a streaming message the caller sent. */
+        UpdateMessage: {
+            /** @description Add to the end of the text. */
+            append?: string | null;
+            /**
+             * @description Finish the message. Finishing a finished message again is a no-op.
+             * @default false
+             */
+            done?: boolean;
+            /** @description Replace the whole text. At most one of `text` and `append`. */
+            text?: string | null;
         };
         UpdateOrg: {
             handle?: string | null;
@@ -3941,6 +4362,70 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Addresses"];
                 };
+            };
+            /** @description An error: `{ "error": { code, message } }`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    listAgentApps: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The agent. */
+                id: components["schemas"]["AgentId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentAppList"];
+                };
+            };
+            /** @description An error: `{ "error": { code, message } }`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    disconnectAgentApp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The app. */
+                app_id: components["schemas"]["AppId"];
+                /** @description The agent. */
+                id: components["schemas"]["AgentId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Disconnected. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description An error: `{ "error": { code, message } }`. */
             default: {
@@ -4651,6 +5136,45 @@ export interface operations {
             };
         };
     };
+    rotateToken: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The agent. */
+                id: components["schemas"]["AgentId"];
+                /** @description The token to replace. */
+                token_id: components["schemas"]["TokenId"];
+            };
+            cookie?: never;
+        };
+        /** @description Optional. */
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["RotateToken"];
+            };
+        };
+        responses: {
+            /** @description Created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RotatedToken"];
+                };
+            };
+            /** @description An error: `{ "error": { code, message } }`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     startAgent: {
         parameters: {
             query?: never;
@@ -4675,6 +5199,227 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AgentView"];
+                };
+            };
+            /** @description An error: `{ "error": { code, message } }`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getAgentSelf: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentSelf"];
+                };
+            };
+            /** @description An error: `{ "error": { code, message } }`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    listApps: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppList"];
+                };
+            };
+            /** @description An error: `{ "error": { code, message } }`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    createApp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateApp"];
+            };
+        };
+        responses: {
+            /** @description Created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppCreated"];
+                };
+            };
+            /** @description An error: `{ "error": { code, message } }`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getApp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The app. */
+                id: components["schemas"]["AppId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppView"];
+                };
+            };
+            /** @description An error: `{ "error": { code, message } }`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    deleteApp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The app. */
+                id: components["schemas"]["AppId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description An error: `{ "error": { code, message } }`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    updateApp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The app. */
+                id: components["schemas"]["AppId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateApp"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppView"];
+                };
+            };
+            /** @description An error: `{ "error": { code, message } }`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    rotateAppSecret: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The app. */
+                id: components["schemas"]["AppId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppCreated"];
                 };
             };
             /** @description An error: `{ "error": { code, message } }`. */
@@ -5309,6 +6054,98 @@ export interface operations {
             };
         };
     };
+    listKeys: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KeyList"];
+                };
+            };
+            /** @description An error: `{ "error": { code, message } }`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    createKey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateKey"];
+            };
+        };
+        responses: {
+            /** @description Created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreatedKey"];
+                };
+            };
+            /** @description An error: `{ "error": { code, message } }`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    revokeKey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The key. */
+                id: components["schemas"]["ApiKeyId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Revoked. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description An error: `{ "error": { code, message } }`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     listMachines: {
         parameters: {
             query?: never;
@@ -5693,6 +6530,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MentionList"];
+                };
+            };
+            /** @description An error: `{ "error": { code, message } }`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    updateMessage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The streaming message. */
+                id: components["schemas"]["MessageId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateMessage"];
+            };
+        };
+        responses: {
+            /** @description Accepted. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageUpdated"];
                 };
             };
             /** @description An error: `{ "error": { code, message } }`. */
@@ -6899,7 +7772,14 @@ export interface operations {
     };
     sendMessage: {
         parameters: {
-            query?: never;
+            query?: {
+                /**
+                 * @description Text only: start a streaming message, then grow it with
+                 *     `PATCH /v1/messages/{id}` and finish it with `done`. Readers see each change as an
+                 *     `edited` socket frame.
+                 */
+                streaming?: boolean;
+            };
             header?: {
                 /** @description Becomes the draft's `client_id`; must match one already set. */
                 "Idempotency-Key"?: string;
