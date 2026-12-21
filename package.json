@@ -2,7 +2,7 @@
   "name": "@cortadis/sdk",
   "version": "0.0.0",
   "description": "Strongly typed TypeScript SDK for Cortadis: REST client, realtime socket and agent runtime.",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@12.16.1",
