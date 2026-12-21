@@ -116,6 +116,9 @@ export class MockSocketServer {
       case 'send':
         send(this.sendReply(frame));
         break;
+      case 'update':
+        send({ op: 'updated', client_id: frame['client_id'] ?? null, id: frame['id'] ?? null, streaming: frame['done'] !== true });
+        break;
       default:
         break;
     }
