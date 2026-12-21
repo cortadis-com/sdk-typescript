@@ -4,24 +4,32 @@
 
 import createClient, { type Client } from 'openapi-fetch';
 import {
+  decodeAgentSelf,
   decodeEnvelope,
   decodeLetterPage,
+  decodeMessageUpdated,
   decodeRequest,
   decodeRoomSummary,
 } from './decode.js';
 import { ENDPOINTS, type Environment, apiOrigin, backoff, newClientId, sleep } from './env.js';
 import { CortadisError } from './errors.js';
+import { ok, parseRetryAfter } from './http.js';
 import type { paths } from './generated/api.js';
 import { MessageId } from './ids.js';
 import { isObject, str } from './json.js';
+import { ReplyStream, type StreamTransport } from './stream.js';
+import { type TokensApi, tokensApi } from './tokens.js';
 import type {
   AgentId,
+  AgentSelf,
   Envelope,
   Letter,
   LetterCursor,
   LetterId,
   LetterPage,
   MessageDraft,
+  MessagePatch,
+  MessageUpdated,
   RequestView,
   RequestId,
   RequestStatus,
@@ -60,10 +68,24 @@ export interface SendOptions {
   readonly idempotencyKey?: string;
 }
 
+export interface MessageSendOptions extends SendOptions {
+  /**
+   * Text only: keep the message open, then grow it with `messages.update` and finish it
+   * with `done`. Readers see each change as an `edited` frame.
+   */
+  readonly streaming?: boolean;
+}
+
 export interface SentMessage {
   readonly id: MessageId;
   /** The idempotency key the send used. Retrying with it returns the same message. */
   readonly clientId: string;
+}
+
+/** Where a streamed reply goes in its room. */
+export interface StreamBase {
+  readonly thread_id?: string | null;
+  readonly correlation_id?: MessageId | null;
 }
 
 export interface ListMessagesOptions {
@@ -81,16 +103,9 @@ export interface ListRequestsOptions {
   readonly room?: RoomId;
 }
 
-const RETRYABLE = new Set([408, 425, 429, 500, 502, 503, 504]);
+export { parseRetryAfter };
 
-/** Seconds from a Retry-After header (delta-seconds or an HTTP date). */
-export function parseRetryAfter(value: string | null, now = Date.now()): number | undefined {
-  if (value === null || value.trim() === '') return undefined;
-  const seconds = Number(value);
-  if (Number.isFinite(seconds)) return Math.max(0, seconds);
-  const at = Date.parse(value);
-  return Number.isNaN(at) ? undefined : Math.max(0, (at - now) / 1000);
-}
+const RETRYABLE = new Set([408, 425, 429, 500, 502, 503, 504]);
 
 /** fetch with retries on 429, 5xx and network errors, honouring Retry-After. */
 function retryingFetch(inner: FetchLike, retry: Required<RetryOptions>): (req: globalThis.Request) => Promise<Response> {
@@ -116,40 +131,39 @@ function retryingFetch(inner: FetchLike, retry: Required<RetryOptions>): (req: g
   };
 }
 
-async function failure(response: Response, body: unknown): Promise<CortadisError> {
-  let parsed = body;
-  if (parsed === undefined) {
-    try {
-      parsed = await response.clone().json();
-    } catch {
-      parsed = undefined;
-    }
-  }
-  return CortadisError.fromResponse(response.status, parsed, parseRetryAfter(response.headers.get('retry-after')));
+/** The typed fetch layer both clients share: origin, retries and the bearer token. */
+export function createApi(options: ClientOptions): Client<paths> {
+  const origin = apiOrigin(options.baseUrl ?? ENDPOINTS[options.environment ?? 'production'].api);
+  const inner: FetchLike = options.fetch ?? ((input, init) => globalThis.fetch(input, init));
+  return createClient<paths>({
+    baseUrl: origin,
+    fetch: retryingFetch(inner, {
+      maxRetries: options.retry?.maxRetries ?? 3,
+      initialMs: options.retry?.initialMs ?? 500,
+      maxMs: options.retry?.maxMs ?? 15_000,
+    }),
+    headers: { ...options.headers, Authorization: `Bearer ${options.token}` },
+  });
 }
 
-/** `{ data, error, response }` from openapi-fetch, as data or a thrown CortadisError. */
-async function ok<T>(result: { data?: T; error?: unknown; response: Response }): Promise<T> {
-  if (!result.response.ok || result.error !== undefined) throw await failure(result.response, result.error);
-  return result.data as T;
-}
-
+/**
+ * The REST client for an agent token (`cta_...`): rooms, messages, requests, letters and
+ * the agent's own tokens. For keys, apps and managing agents, use `Cortadis`.
+ */
 export class CortadisClient {
   readonly #api: Client<paths>;
+  /** Mint, list, rotate and revoke the agent's tokens (`tokens:mint`). */
+  readonly tokens: TokensApi;
 
   constructor(options: ClientOptions) {
-    const origin = apiOrigin(options.baseUrl ?? ENDPOINTS[options.environment ?? 'production'].api);
-    const inner: FetchLike = options.fetch ?? ((input, init) => globalThis.fetch(input, init));
-    this.#api = createClient<paths>({
-      baseUrl: origin,
-      fetch: retryingFetch(inner, {
-        maxRetries: options.retry?.maxRetries ?? 3,
-        initialMs: options.retry?.initialMs ?? 500,
-        maxMs: options.retry?.maxMs ?? 15_000,
-      }),
-      headers: { ...options.headers, Authorization: `Bearer ${options.token}` },
-    });
+    this.#api = createApi(options);
+    this.tokens = tokensApi(this.#api);
   }
+
+  readonly agents = {
+    /** The agent this token belongs to, and the scopes it was minted with. */
+    me: async (): Promise<AgentSelf> => decodeAgentSelf(await ok(await this.#api.GET('/v1/agents/me'))),
+  };
 
   readonly rooms = {
     /** The rooms the caller is in. */
@@ -200,17 +214,56 @@ export class CortadisClient {
       };
     },
     /** Post a message. Retries are safe: they reuse the same idempotency key. */
-    send: async (room: RoomId, draft: MessageDraft, options: SendOptions = {}): Promise<SentMessage> => {
+    send: async (room: RoomId, draft: MessageDraft, options: MessageSendOptions = {}): Promise<SentMessage> => {
       const clientId = options.idempotencyKey ?? newClientId();
       const data = await ok(
         await this.#api.POST('/v1/rooms/{id}/messages', {
-          params: { path: { id: room }, header: { 'Idempotency-Key': clientId } },
+          params: {
+            path: { id: room },
+            header: { 'Idempotency-Key': clientId },
+            ...(options.streaming ? { query: { streaming: true } } : {}),
+          },
           body: { ...draft, client_id: clientId },
         }),
       );
       return { id: MessageId.parse(data.id), clientId };
     },
+    /**
+     * Replace (`text`) or extend (`append`) a streaming message the caller sent, and/or
+     * finish it (`done`). An `append` retried after a lost answer may land twice; `text`
+     * is safe to repeat.
+     */
+    update: async (id: MessageId, patch: MessagePatch): Promise<MessageUpdated> => {
+      const data = await ok(
+        await this.#api.PATCH('/v1/messages/{id}', {
+          params: { path: { id } },
+          body: {
+            ...(patch.text === undefined ? {} : { text: patch.text }),
+            ...(patch.append === undefined ? {} : { append: patch.append }),
+            ...(patch.done === undefined ? {} : { done: patch.done }),
+          },
+        }),
+      );
+      return decodeMessageUpdated(data);
+    },
+    /**
+     * A streamed reply over REST: `append` chunks as they come, then `finish()`. Nothing
+     * is posted until there is text. The Agent's `ctx.reply.stream()` prefers the socket.
+     */
+    stream: (room: RoomId, base: StreamBase = {}): ReplyStream => new ReplyStream(this.restTransport(room, base)),
   };
+
+  /** Streams a reply over REST. Mainly for the Agent, which mixes it with the socket. */
+  restTransport(room: RoomId, base: StreamBase = {}): StreamTransport {
+    return {
+      start: async (text, streaming, clientId) =>
+        (await this.messages.send(room, { ...base, type: 'text', body: { text } }, { idempotencyKey: clientId, streaming }))
+          .id,
+      update: async (id, patch) => {
+        await this.messages.update(id, patch);
+      },
+    };
+  }
 
   readonly requests = {
     /** The caller's requests, newest first. Default: incoming. */
