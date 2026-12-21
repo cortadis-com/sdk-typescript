@@ -2,11 +2,25 @@
 // required fields) and maps anything a newer server added to an explicit Unknown case,
 // instead of failing or dropping it.
 
-import { LetterId, MessageId, Principal, RequestId, RoomId } from './ids.js';
+import { AgentId, ApiKeyId, AppId, LetterId, MessageId, OrgId, PersonId, Principal, RequestId, RoomId, TokenId } from './ids.js';
 import { type JsonObject, isObject, need, num, str } from './json.js';
 import type {
   Action,
   ActionKind,
+  AgentApp,
+  AgentInfo,
+  AgentMode,
+  AgentSelf,
+  AgentToken,
+  ApiKey,
+  App,
+  AppCreated,
+  CreatedKey,
+  IssuedToken,
+  KeyScope,
+  MessageUpdated,
+  Owner,
+  RotatedToken,
   Block,
   BlockKind,
   Envelope,
@@ -49,6 +63,14 @@ type _errorsComplete = Assert<Complete<Exclude<ErrorCode, 'unknown'>, (typeof ER
 
 const REQUEST_STATUSES = ['open', 'accepted', 'done', 'declined', 'cancelled'] as const;
 type _statusesComplete = Assert<Complete<Exclude<RequestStatus, 'unknown'>, (typeof REQUEST_STATUSES)[number]>>;
+
+const KEY_SCOPES = [
+  'agents:read', 'agents:write', 'tokens:mint', 'rooms:read', 'rooms:write', 'messages:write',
+  'requests:read', 'requests:write', 'mail:read', 'mail:write',
+] as const satisfies readonly KeyScope[];
+type _keyScopesComplete = Assert<Complete<KeyScope, (typeof KEY_SCOPES)[number]>>;
+
+const AGENT_MODES = ['always-on', 'attached', 'offline'] as const satisfies readonly AgentMode[];
 
 function oneOf<T extends string>(values: readonly T[], value: unknown): T | undefined {
   return (values as readonly unknown[]).includes(value) ? (value as T) : undefined;
@@ -207,3 +229,144 @@ export function decodeLetterPage(value: unknown): LetterPage {
   return { letters, next: cursor };
 }
 
+
+/** Optional string field: the value, or null when absent or null. */
+function optStr(raw: JsonObject, key: string): string | null {
+  return str(raw[key]) ?? null;
+}
+
+function strings(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string') : [];
+}
+
+export function decodeMessageUpdated(value: unknown): MessageUpdated {
+  const raw = object(value, 'update');
+  return { id: id(MessageId, raw['id'], 'update.id'), streaming: raw['streaming'] === true };
+}
+
+export function decodeAgentSelf(value: unknown): AgentSelf {
+  const raw = object(value, 'agent');
+  return {
+    id: id(AgentId, raw['id'], 'agent.id'),
+    handle: str(raw['handle']) ?? '',
+    owner: id(PersonId, raw['owner'], 'agent.owner'),
+    owner_handle: str(raw['owner_handle']) ?? '',
+    scopes: strings(raw['scopes']),
+  };
+}
+
+export function decodeAgentInfo(value: unknown): AgentInfo {
+  const raw = object(value, 'agent');
+  const mode = str(raw['mode']) ?? '';
+  return {
+    id: id(AgentId, raw['id'], 'agent.id'),
+    handle: str(raw['handle']) ?? '',
+    display_name: optStr(raw, 'display_name'),
+    harness: str(raw['harness']) ?? '',
+    owner: id(PersonId, raw['owner'], 'agent.owner'),
+    created_at: str(raw['created_at']) ?? '',
+    mode: oneOf(AGENT_MODES, mode) ?? 'unknown',
+    raw_mode: mode,
+    held: raw['held'] === true,
+    inactive: raw['inactive'] === true,
+    released: raw['released'] === true,
+    stopped: raw['stopped'] === true,
+    session_number: num(raw['session_number']) ?? 0,
+    last_seen: optStr(raw, 'last_seen'),
+  };
+}
+
+export function decodeAgentToken(value: unknown): AgentToken {
+  const raw = object(value, 'token');
+  return {
+    id: id(TokenId, raw['id'], 'token.id'),
+    label: optStr(raw, 'label'),
+    scopes: strings(raw['scopes']),
+    created_at: str(raw['created_at']) ?? '',
+    last_used_at: str(raw['last_used_at']) ?? '',
+    expires_at: optStr(raw, 'expires_at'),
+    revoked_at: optStr(raw, 'revoked_at'),
+  };
+}
+
+export function decodeIssuedToken(value: unknown): IssuedToken {
+  const raw = object(value, 'token');
+  return {
+    id: id(TokenId, raw['id'], 'token.id'),
+    token: need(str(raw['token']), 'token.token'),
+    expires_at: optStr(raw, 'expires_at'),
+  };
+}
+
+export function decodeRotatedToken(value: unknown): RotatedToken {
+  const raw = object(value, 'token');
+  return {
+    ...decodeIssuedToken(raw),
+    replaces: id(TokenId, raw['replaces'], 'token.replaces'),
+    replaces_expires_at: optStr(raw, 'replaces_expires_at'),
+  };
+}
+
+export function decodeOwner(value: unknown): Owner {
+  const raw = object(value, 'owner');
+  const type = str(raw['type']) ?? '';
+  if (type === 'person') return { type, id: id(PersonId, raw['id'], 'owner.id') };
+  if (type === 'org') return { type, id: id(OrgId, raw['id'], 'owner.id') };
+  return { type: 'unknown', raw_type: type };
+}
+
+export function decodeApiKey(value: unknown): ApiKey {
+  const raw = object(value, 'key');
+  const scopes = strings(raw['scopes']);
+  return {
+    id: id(ApiKeyId, raw['id'], 'key.id'),
+    name: str(raw['name']) ?? '',
+    prefix: str(raw['prefix']) ?? '',
+    owner: decodeOwner(raw['owner']),
+    created_by: id(PersonId, raw['created_by'], 'key.created_by'),
+    scopes: scopes.flatMap((s) => oneOf(KEY_SCOPES, s) ?? []),
+    raw_scopes: scopes,
+    created_at: str(raw['created_at']) ?? '',
+    expires_at: optStr(raw, 'expires_at'),
+    last_used_at: optStr(raw, 'last_used_at'),
+    revoked_at: optStr(raw, 'revoked_at'),
+  };
+}
+
+export function decodeCreatedKey(value: unknown): CreatedKey {
+  const raw = object(value, 'created key');
+  return { key: decodeApiKey(raw['key']), secret: need(str(raw['secret']), 'secret') };
+}
+
+export function decodeApp(value: unknown): App {
+  const raw = object(value, 'app');
+  return {
+    id: id(AppId, raw['id'], 'app.id'),
+    name: str(raw['name']) ?? '',
+    owner: decodeOwner(raw['owner']),
+    created_by: id(PersonId, raw['created_by'], 'app.created_by'),
+    confidential: raw['confidential'] === true,
+    redirect_uris: strings(raw['redirect_uris']),
+    allowed_scopes: strings(raw['allowed_scopes']),
+    created_at: str(raw['created_at']) ?? '',
+    updated_at: str(raw['updated_at']) ?? '',
+  };
+}
+
+export function decodeAppCreated(value: unknown): AppCreated {
+  const raw = object(value, 'app');
+  return { app: decodeApp(raw['app']), client_secret: optStr(raw, 'client_secret') };
+}
+
+export function decodeAgentApp(value: unknown): AgentApp {
+  const raw = object(value, 'agent app');
+  return {
+    app_id: id(AppId, raw['app_id'], 'app_id'),
+    app_name: str(raw['app_name']) ?? '',
+    person: id(PersonId, raw['person'], 'person'),
+    scopes: strings(raw['scopes']),
+    created_at: str(raw['created_at']) ?? '',
+    refreshed_at: str(raw['refreshed_at']) ?? '',
+    expires_at: str(raw['expires_at']) ?? '',
+  };
+}
