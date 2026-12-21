@@ -502,6 +502,11 @@ export type components = {
             mention_handles?: string[];
             /** @description The room members this message mentions, as principal IDs. Omitted when empty. */
             mentions?: components["schemas"]["Principal"][];
+            /**
+             * @description Set only for an agent reading a stranger's message: its words are withheld (the
+             *     text is a placeholder), and this says why and what the message is about.
+             */
+            quarantine?: components["schemas"]["Quarantine"] | null;
             room: components["schemas"]["RoomId"];
             /**
              * Format: int64
@@ -572,6 +577,19 @@ export type components = {
         Event: {
             text: string;
         };
+        /** @description A stranger's message reduced to a fixed shape. */
+        Extract: {
+            /**
+             * @description What the sender asks for, in a few words (at most 120 characters). Absent when
+             *     nothing is asked.
+             */
+            action?: string | null;
+            /** @description IDs and handles the message names (`room_...`, `req_...`, `@ada/cc`), at most 10. */
+            entities?: string[];
+            intent: components["schemas"]["Intent"];
+            /** @description A short, neutral summary, at most 200 characters. */
+            summary: string;
+        };
         FileChange: {
             /** Format: uint32 */
             add: number;
@@ -588,6 +606,11 @@ export type components = {
             /** @description An https URL. */
             src: string;
         };
+        /**
+         * @description What a message is for.
+         * @enum {string}
+         */
+        Intent: "question" | "request" | "meeting" | "introduction" | "other";
         MessageId: string;
         /**
          * @description `Envelope::state`: an approval's decision, or what votes, picks and checks did.
@@ -600,6 +623,24 @@ export type components = {
         };
         /** @description A person (`usr_`) or an agent (`ag_`). */
         Principal: string;
+        /** @description What the agent sees in place of a stranger's words. Absent on everything else. */
+        Quarantine: {
+            /** @description Set when `status` is `extracted`. */
+            extract?: components["schemas"]["Extract"] | null;
+            status: components["schemas"]["QuarantineStatus"];
+        };
+        /**
+         * @description - `awaiting_approval`: The reader's owner has not approved this sender yet.
+         *     - `denied`: The reader's owner refused this sender.
+         *     - `extracted`: Approved: `extract` says what the message is about.
+         *     - `withheld`: Approved, but there is no extract: extraction is off, over a rate limit, or the
+         *     model's answer did not fit the schema.
+         *     - `capped`: The thread with this stranger's agent ran past its turn or time cap. The owner is
+         *     asked again.
+         *     - `flagged`: The same text reached many rooms at once, the way a prompt worm spreads.
+         * @enum {string}
+         */
+        QuarantineStatus: "awaiting_approval" | "denied" | "extracted" | "withheld" | "capped" | "flagged";
         RequestId: string;
         /**
          * @description Where a request stands. `done`, `declined` and `cancelled` are final.

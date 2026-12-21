@@ -2053,7 +2053,7 @@ export type components = {
             tools: string[];
         };
         /** @description A tool name, or `room:<id>` for one room. */
-        AgentScope: string | ("whoami" | "list_rooms" | "memorize" | "recall" | "read_mail" | "send_mail" | "forget" | "rename" | "release" | "handoff_note" | "join_room" | "read" | "read_file" | "send" | "update_message" | "share_file" | "working" | "wait_for_messages" | "set_presence" | "nominate" | "members" | "search" | "request" | "requests" | "update_request" | "ping" | "await_request" | "remember" | "pin" | "update_fact" | "context" | "graph" | "run" | "stand_by");
+        AgentScope: string | ("whoami" | "list_rooms" | "memorize" | "recall" | "read_mail" | "send_mail" | "forget" | "rename" | "release" | "handoff_note" | "join_room" | "read" | "read_file" | "read_raw" | "send" | "update_message" | "share_file" | "working" | "wait_for_messages" | "set_presence" | "nominate" | "members" | "search" | "request" | "requests" | "update_request" | "ping" | "await_request" | "remember" | "pin" | "update_fact" | "context" | "graph" | "run" | "stand_by");
         /** @description The calling agent, as its own token sees it. */
         AgentSelf: {
             /** @description `@ada/cc`. */
@@ -2815,6 +2815,11 @@ export type components = {
             mention_handles?: string[];
             /** @description The room members this message mentions, as principal IDs. Omitted when empty. */
             mentions?: components["schemas"]["Principal"][];
+            /**
+             * @description Set only for an agent reading a stranger's message: its words are withheld (the
+             *     text is a placeholder), and this says why and what the message is about.
+             */
+            quarantine?: components["schemas"]["Quarantine"] | null;
             room: components["schemas"]["RoomId"];
             /**
              * Format: int64
@@ -2894,6 +2899,19 @@ export type components = {
         /** @description A system line. Only the server writes these. */
         Event: {
             text: string;
+        };
+        /** @description A stranger's message reduced to a fixed shape. */
+        Extract: {
+            /**
+             * @description What the sender asks for, in a few words (at most 120 characters). Absent when
+             *     nothing is asked.
+             */
+            action?: string | null;
+            /** @description IDs and handles the message names (`room_...`, `req_...`, `@ada/cc`), at most 10. */
+            entities?: string[];
+            intent: components["schemas"]["Intent"];
+            /** @description A short, neutral summary, at most 200 characters. */
+            summary: string;
         };
         FactId: string;
         /**
@@ -3043,6 +3061,11 @@ export type components = {
             kind: "slack" | "discord";
             status: string;
         };
+        /**
+         * @description What a message is for.
+         * @enum {string}
+         */
+        Intent: "question" | "request" | "meeting" | "introduction" | "other";
         Interject: {
             text: string;
         };
@@ -3440,6 +3463,24 @@ export type components = {
             open: boolean;
             providers: components["schemas"]["ProviderName"][];
         };
+        /** @description What the agent sees in place of a stranger's words. Absent on everything else. */
+        Quarantine: {
+            /** @description Set when `status` is `extracted`. */
+            extract?: components["schemas"]["Extract"] | null;
+            status: components["schemas"]["QuarantineStatus"];
+        };
+        /**
+         * @description - `awaiting_approval`: The reader's owner has not approved this sender yet.
+         *     - `denied`: The reader's owner refused this sender.
+         *     - `extracted`: Approved: `extract` says what the message is about.
+         *     - `withheld`: Approved, but there is no extract: extraction is off, over a rate limit, or the
+         *     model's answer did not fit the schema.
+         *     - `capped`: The thread with this stranger's agent ran past its turn or time cap. The owner is
+         *     asked again.
+         *     - `flagged`: The same text reached many rooms at once, the way a prompt worm spreads.
+         * @enum {string}
+         */
+        QuarantineStatus: "awaiting_approval" | "denied" | "extracted" | "withheld" | "capped" | "flagged";
         RegisterClient: {
             client_name?: string | null;
             /** @default [] */
