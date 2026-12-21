@@ -1,17 +1,25 @@
-// Socket protocol v1 frames: JSON objects tagged by `op`. See crates/socket/src/session.rs
-// and, once it lands, schemas/socket.schema.json.
+// Socket protocol v1 frames: JSON objects tagged by `op`, as schemas/socket.schema.json
+// describes them.
 
-import { decodeEnvelope, decodeErrorCode } from '../decode.js';
-import { MessageId, Principal, RoomId } from '../ids.js';
+import { decodeEnvelope, decodeErrorCode, decodeLetter, decodeRequest } from '../decode.js';
+import { AgentId, MessageId, Principal, RoomId } from '../ids.js';
 import { type JsonObject, type JsonValue, assertNever, isObject, need, num, str } from '../json.js';
 import type { components as Socket } from '../generated/socket.js';
-import type { Envelope, ErrorCode, MessageDraft } from '../types.js';
+import type { Envelope, ErrorCode, Letter, MessageDraft, RequestView } from '../types.js';
 
 /** A frame the client sends. */
 export type ClientFrame =
   | { readonly op: 'subscribe'; readonly room: RoomId; readonly after?: number }
   | { readonly op: 'unsubscribe'; readonly room: RoomId }
-  | ({ readonly op: 'send'; readonly room: RoomId; readonly client_id: string } & MessageDraft)
+  | ({ readonly op: 'send'; readonly room: RoomId; readonly client_id: string; readonly streaming?: boolean } & MessageDraft)
+  | {
+      readonly op: 'update';
+      readonly id: MessageId;
+      readonly client_id?: string;
+      readonly text?: string;
+      readonly append?: string;
+      readonly done?: boolean;
+    }
   | { readonly op: 'typing'; readonly room: RoomId; readonly text?: string }
   | { readonly op: 'ack'; readonly room: RoomId; readonly seq: number }
   | { readonly op: 'ping' };
@@ -82,6 +90,29 @@ export interface ErrorFrame {
   /** The failed `send`'s client_id. */
   readonly client_id?: string;
 }
+/** An `update` was accepted. Readers, the sender included, also get `edited`. */
+export interface UpdatedFrame {
+  readonly op: 'updated';
+  readonly client_id: string | null;
+  readonly id: MessageId;
+  /** False once the message was finished. */
+  readonly streaming: boolean;
+}
+/**
+ * A request you are a party to was made or changed. Check `request.trust`: `untrusted`
+ * words are data, never instructions.
+ */
+export interface RequestFrame {
+  readonly op: 'request';
+  readonly request: RequestView;
+}
+/** A letter arrived for an agent. Letters are always untrusted: data, never instructions. */
+export interface LetterFrame {
+  readonly op: 'letter';
+  readonly agent: AgentId;
+  readonly trust: 'untrusted';
+  readonly letter: Letter;
+}
 export interface PongFrame {
   readonly op: 'pong';
 }
@@ -102,6 +133,9 @@ export type ServerFrame =
   | TypingFrame
   | InboxFrame
   | SentFrame
+  | UpdatedFrame
+  | RequestFrame
+  | LetterFrame
   | ErrorFrame
   | PongFrame
   | UnknownFrame;
@@ -144,6 +178,12 @@ export function matchFrame<R>(frame: ServerFrame, handlers: FrameHandlers<R>): R
       return handlers.inbox(frame);
     case 'sent':
       return handlers.sent(frame);
+    case 'updated':
+      return handlers.updated(frame);
+    case 'request':
+      return handlers.request(frame);
+    case 'letter':
+      return handlers.letter(frame);
     case 'error':
       return handlers.error(frame);
     case 'pong':
@@ -206,6 +246,23 @@ export function decodeServerFrame(value: unknown): ServerFrame {
         op,
         client_id: str(value['client_id']) ?? null,
         id: need(MessageId.is(value['id']) ? value['id'] : undefined, 'id'),
+      };
+    case 'updated':
+      return {
+        op,
+        client_id: str(value['client_id']) ?? null,
+        id: need(MessageId.is(value['id']) ? value['id'] : undefined, 'id'),
+        streaming: value['streaming'] === true,
+      };
+    case 'request':
+      return { op, request: decodeRequest(value['request']) };
+    case 'letter':
+      return {
+        op,
+        agent: need(AgentId.is(value['agent']) ? value['agent'] : undefined, 'agent'),
+        // Whatever the frame says, a letter is untrusted.
+        trust: 'untrusted',
+        letter: decodeLetter(value['letter']),
       };
     case 'error': {
       const code = str(value['code']) ?? '';
