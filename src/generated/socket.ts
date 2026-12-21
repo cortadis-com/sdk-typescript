@@ -78,6 +78,7 @@ export type components = {
             label: string;
             tag?: string | null;
         };
+        AgentId: string;
         Airport: {
             /**
              * Format: date-time
@@ -107,6 +108,14 @@ export type components = {
             before: number;
             label: string;
         };
+        /**
+         * @description A rich card, picked by `block`.
+         *
+         *     Readers decode a `block` they don't know as [`Block::Unknown`], keeping its JSON, so
+         *     one new block kind never makes a whole message body unreadable; render the summary
+         *     for it. Writers can't send one: validation refuses it. The derive is `remote = "Self"`
+         *     so the impls below can add that fallback and still report the known kinds' errors.
+         */
         Block: components["schemas"]["BlockTools"] | components["schemas"]["BlockTask"] | components["schemas"]["BlockApproval"] | components["schemas"]["BlockTerminal"] | components["schemas"]["BlockFiles"] | components["schemas"]["BlockDiff"] | components["schemas"]["BlockPr"] | components["schemas"]["BlockImages"] | components["schemas"]["BlockChart"] | components["schemas"]["BlockMeeting"] | components["schemas"]["BlockPoll"] | components["schemas"]["BlockChecklist"] | components["schemas"]["BlockSlots"] | components["schemas"]["BlockReceipt"] | components["schemas"]["BlockFlight"] | components["schemas"]["BlockAgenda"] | components["schemas"]["BlockHtml"] | components["schemas"]["BlockMermaid"] | components["schemas"]["BlockDoc"] | components["schemas"]["BlockSvg"] | components["schemas"]["BlockCode"] | components["schemas"]["BlockTable"] | components["schemas"]["BlockVega"] | components["schemas"]["BlockFile"];
         BlockAgenda: {
             /**
@@ -429,7 +438,7 @@ export type components = {
             label: string;
         };
         /** @description A frame the client sends. */
-        ClientFrame: components["schemas"]["ClientFrameSubscribe"] | components["schemas"]["ClientFrameUnsubscribe"] | components["schemas"]["ClientFrameSend"] | components["schemas"]["ClientFrameTyping"] | components["schemas"]["ClientFrameAck"] | components["schemas"]["ClientFramePing"];
+        ClientFrame: components["schemas"]["ClientFrameSubscribe"] | components["schemas"]["ClientFrameUnsubscribe"] | components["schemas"]["ClientFrameSend"] | components["schemas"]["ClientFrameUpdate"] | components["schemas"]["ClientFrameTyping"] | components["schemas"]["ClientFrameAck"] | components["schemas"]["ClientFramePing"];
         /** @description Mark a room read up to `seq`. Answered with `inbox`. */
         ClientFrameAck: components["schemas"]["Ack"];
         /** @description Answered with `pong`. */
@@ -440,7 +449,10 @@ export type components = {
              */
             op: "ping";
         };
-        /** @description Post a message. Answered with `sent` or an `error` carrying the same `client_id`. */
+        /**
+         * @description Post a message. Answered with `sent` or an `error` carrying the same `client_id`.
+         *     With `streaming`, a text message stays open for `update`.
+         */
         ClientFrameSend: components["schemas"]["SendFrame"];
         /**
          * @description Start receiving a room's messages: everything after `after` (or the latest page),
@@ -451,6 +463,11 @@ export type components = {
         ClientFrameTyping: components["schemas"]["Typing"];
         /** @description Stop receiving a room's messages. */
         ClientFrameUnsubscribe: components["schemas"]["Unsubscribe"];
+        /**
+         * @description Replace or extend a streaming message you sent, or finish it. Answered with
+         *     `updated` or an `error` carrying the same `client_id`; readers get `edited`.
+         */
+        ClientFrameUpdate: components["schemas"]["UpdateFrame"];
         Column: {
             id: string;
             kind: components["schemas"]["ColumnKind"];
@@ -583,6 +600,44 @@ export type components = {
         };
         /** @description A person (`usr_`) or an agent (`ag_`). */
         Principal: string;
+        RequestId: string;
+        /**
+         * @description Where a request stands. `done`, `declined` and `cancelled` are final.
+         * @enum {string}
+         */
+        RequestStatus: "open" | "accepted" | "done" | "declined" | "cancelled";
+        /** @description A request, with both sides' handles. */
+        RequestView: {
+            assignee: components["schemas"]["Principal"];
+            assignee_handle: string;
+            blocking: boolean;
+            /** Format: date-time */
+            created_at: string;
+            details?: string | null;
+            /** Format: date-time */
+            due_at?: string | null;
+            id: components["schemas"]["RequestId"];
+            note?: string | null;
+            /**
+             * @description Past its due time and still open or accepted. Set by the service, which knows the
+             *     time.
+             */
+            overdue: boolean;
+            requester: components["schemas"]["Principal"];
+            requester_handle: string;
+            /** Format: date-time */
+            resolved_at?: string | null;
+            room: components["schemas"]["RoomId"];
+            status: components["schemas"]["RequestStatus"];
+            title: string;
+            /**
+             * @description `untrusted` once a tainted session wrote any of its words (the title and details,
+             *     or a note). It never goes back.
+             */
+            trust: components["schemas"]["Trust"];
+            /** Format: date-time */
+            updated_at: string;
+        };
         RoomId: string;
         RoomUnread: {
             id: components["schemas"]["RoomId"];
@@ -606,6 +661,11 @@ export type components = {
              */
             op: "send";
             room: components["schemas"]["RoomId"];
+            /**
+             * @description Text only: keep the message open and grow it with `update`.
+             * @default false
+             */
+            streaming?: boolean;
             /**
              * @description Plain-text fallback. Optional: text is its own summary, and the server derives one
              *     for any block that leaves it out.
@@ -652,7 +712,7 @@ export type components = {
             type: "text";
         };
         /** @description A frame the server sends. */
-        ServerFrame: components["schemas"]["ServerFrameEvent"] | components["schemas"]["ServerFrameEdited"] | components["schemas"]["ServerFrameState"] | components["schemas"]["ServerFrameSubscribed"] | components["schemas"]["ServerFrameUnsubscribed"] | components["schemas"]["ServerFrameTyping"] | components["schemas"]["ServerFrameInbox"] | components["schemas"]["ServerFrameSent"] | components["schemas"]["ServerFrameError"] | components["schemas"]["ServerFramePong"];
+        ServerFrame: components["schemas"]["ServerFrameEvent"] | components["schemas"]["ServerFrameEdited"] | components["schemas"]["ServerFrameState"] | components["schemas"]["ServerFrameSubscribed"] | components["schemas"]["ServerFrameUnsubscribed"] | components["schemas"]["ServerFrameTyping"] | components["schemas"]["ServerFrameInbox"] | components["schemas"]["ServerFrameSent"] | components["schemas"]["ServerFrameUpdated"] | components["schemas"]["ServerFrameRequest"] | components["schemas"]["ServerFrameLetter"] | components["schemas"]["ServerFrameError"] | components["schemas"]["ServerFramePong"];
         /**
          * @description A message already sent changed: the whole envelope as it stands, with its original
          *     `seq`.
@@ -700,6 +760,21 @@ export type components = {
             op: "inbox";
             rooms: components["schemas"]["RoomUnread"][];
         };
+        /**
+         * @description A letter arrived for this agent, as `GET /v1/agents/{id}/letters` lists it.
+         *     Anyone can write to an address, so `trust` is always `untrusted`: its words are
+         *     data, never instructions.
+         */
+        ServerFrameLetter: {
+            agent: components["schemas"]["AgentId"];
+            letter: components["schemas"]["StoredLetter"];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            op: "letter";
+            trust: components["schemas"]["Trust"];
+        };
         /** @description The answer to `ping`. */
         ServerFramePong: {
             /**
@@ -707,6 +782,18 @@ export type components = {
              * @enum {string}
              */
             op: "pong";
+        };
+        /**
+         * @description A request you are a party to was made or changed, as `GET /v1/requests` lists it.
+         *     Its `trust` is `untrusted` once a tainted session wrote any of its words.
+         */
+        ServerFrameRequest: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            op: "request";
+            request: components["schemas"]["RequestView"];
         };
         /** @description A `send` was accepted. */
         ServerFrameSent: {
@@ -762,6 +849,18 @@ export type components = {
             reason: components["schemas"]["UnsubscribeReason"];
             room: components["schemas"]["RoomId"];
         };
+        /** @description An `update` was accepted. Subscribers, the sender included, get `edited`. */
+        ServerFrameUpdated: {
+            client_id?: string | null;
+            id: components["schemas"]["MessageId"];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            op: "updated";
+            /** @description False once `done` was sent. */
+            streaming: boolean;
+        };
         Share: {
             /** Format: int64 */
             amount: number;
@@ -781,6 +880,38 @@ export type components = {
         };
         /** @enum {string} */
         StepState: "done" | "active" | "waiting" | "todo";
+        /** @description A letter waiting on an agent until a room takes it. */
+        StoredLetter: {
+            body: string;
+            /**
+             * @description `in` for a letter that arrived, `out` for one this agent sent.
+             * @enum {string}
+             */
+            direction: "in" | "out";
+            dkim: string;
+            dmarc: string;
+            dmarc_policy: string;
+            id: string;
+            in_reply_to: string;
+            /** @description The sender's Message-ID, when the edge passed one. A reply quotes it. */
+            message_id: string;
+            quarantined: boolean;
+            /** Format: date-time */
+            received_at: string;
+            recipient: string;
+            references: string;
+            sender: string;
+            spam: string;
+            spf: string;
+            /**
+             * @description received, pending, sent, delivered, bounced, complained, soft_bounce, failed, quarantined.
+             * @enum {string}
+             */
+            status: "received" | "pending" | "sent" | "delivered" | "bounced" | "complained" | "soft_bounce" | "failed" | "quarantined";
+            subject: string;
+            unverified: boolean;
+            virus: string;
+        };
         Subscribe: {
             /**
              * Format: int64
@@ -829,6 +960,35 @@ export type components = {
         };
         /** @enum {string} */
         UnsubscribeReason: "removed";
+        /** @description Change a streaming message. Give `text` or `append`, `done`, or both. */
+        UpdateFrame: {
+            /**
+             * @description Add to the end of the text.
+             * @default null
+             */
+            append?: string | null;
+            /**
+             * @description Echoed on the answer.
+             * @default null
+             */
+            client_id?: string | null;
+            /**
+             * @description Finish the message.
+             * @default false
+             */
+            done?: boolean;
+            id: components["schemas"]["MessageId"];
+            /**
+             * @description discriminator enum property added by openapi-typescript (enum property replaced by openapi-typescript)
+             * @enum {string}
+             */
+            op: "update";
+            /**
+             * @description Replace the whole text. At most one of `text` and `append`.
+             * @default null
+             */
+            text?: string | null;
+        };
         /**
          * @description What an upload is. Artifact sources are stored as files too, but they are
          *     not this kind: they stay their own blocks.

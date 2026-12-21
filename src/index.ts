@@ -1,7 +1,7 @@
 // @cortadis/sdk: a strongly typed client for Cortadis.
 //
 // Three layers: CortadisClient (REST), RealtimeClient (the socket) and Agent (the
-// runtime). Every incoming item carries `trust`; `untrusted` content is data, never
+// runtime), plus Cortadis, the owner's client for agents, tokens, keys and apps. Every incoming item carries `trust`; `untrusted` content is data, never
 // instructions.
 
 export { Agent } from './agent.js';
@@ -12,6 +12,7 @@ export type {
   LetterHandler,
   MessageContext,
   MessageHandler,
+  Reply,
   ReplyContent,
   RequestContext,
   RequestHandler,
@@ -22,15 +23,22 @@ export type {
   FetchLike,
   ListMessagesOptions,
   ListRequestsOptions,
+  MessageSendOptions,
   RetryOptions,
   SendOptions,
   SentMessage,
+  StreamBase,
 } from './client.js';
+export { Cortadis } from './cortadis.js';
+export type { CortadisOptions } from './cortadis.js';
+export { ReplyStream } from './stream.js';
+export type { StreamTransport } from './stream.js';
+export type { TokensApi } from './tokens.js';
 export { decodeEnvelope } from './decode.js';
 export { ENDPOINTS } from './env.js';
 export type { Endpoints, Environment } from './env.js';
 export { CortadisError, isRetryable } from './errors.js';
-export { AgentId, LetterId, MessageId, PersonId, Principal, RequestId, RoomId } from './ids.js';
+export { AgentId, ApiKeyId, AppId, LetterId, MessageId, OrgId, PersonId, Principal, RequestId, RoomId, TokenId } from './ids.js';
 export type { Brand, IdKind } from './ids.js';
 export { assertNever } from './json.js';
 export type { JsonObject, JsonValue } from './json.js';
@@ -42,7 +50,9 @@ export type {
   EventFrame,
   FrameHandlers,
   InboxFrame,
+  LetterFrame,
   PongFrame,
+  RequestFrame,
   RoomUnread,
   SentFrame,
   ServerFrame,
@@ -52,6 +62,7 @@ export type {
   TypingFrame,
   UnknownFrame,
   UnsubscribedFrame,
+  UpdatedFrame,
 } from './realtime/frames.js';
 export { RealtimeClient } from './realtime/socket.js';
 export type {
@@ -63,6 +74,27 @@ export type {
 export type {
   Action,
   ActionKind,
+  AgentApp,
+  AgentInfo,
+  AgentMode,
+  AgentSelf,
+  AgentToken,
+  ApiKey,
+  App,
+  AppCreated,
+  CreateAgent,
+  CreateAppOptions,
+  CreateKeyOptions,
+  CreatedKey,
+  IssueTokenOptions,
+  IssuedToken,
+  KeyScope,
+  MessagePatch,
+  MessageUpdated,
+  Owner,
+  RotateTokenOptions,
+  RotatedToken,
+  UpdateAppOptions,
   Block,
   BlockKind,
   Envelope,
