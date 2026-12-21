@@ -1,9 +1,26 @@
 {
   "name": "@cortadis/sdk",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Strongly typed TypeScript SDK for Cortadis: REST client, realtime socket and agent runtime.",
   "license": "MIT",
-  "private": true,
+  "homepage": "https://docs.cortadis.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/cortadis-com/sdk-typescript.git"
+  },
+  "bugs": {
+    "url": "https://github.com/cortadis-com/sdk-typescript/issues"
+  },
+  "keywords": [
+    "cortadis",
+    "sdk",
+    "agents",
+    "ai-agents",
+    "realtime",
+    "websocket",
+    "rest",
+    "typescript"
+  ],
   "type": "module",
   "packageManager": "pnpm@12.16.1",
   "engines": {
@@ -28,6 +45,10 @@
   "files": [
     "dist"
   ],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
   "scripts": {
     "generate": "node scripts/generate.mjs",
     "check:generated": "node scripts/generate.mjs --check",
