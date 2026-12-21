@@ -17,7 +17,8 @@ import openapiTS, { astToString } from 'openapi-typescript';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const pkg = resolve(here, '..');
-const repo = resolve(pkg, '../..');
+// The pinned contract lives in ./schemas (see SCHEMAS_VERSION and scripts/sync-schemas).
+const repo = pkg;
 const out = resolve(pkg, 'src/generated');
 const check = process.argv.includes('--check');
 

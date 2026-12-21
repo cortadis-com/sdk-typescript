@@ -233,3 +233,18 @@ pnpm check:any         # no `any` in dist/index.d.ts
 `openapi-fetch` is bundled into the build, so the package has no runtime dependencies.
 CI (`.github/workflows/sdk-typescript.yml`) runs all of it on Node 22 and 24, and runs
 the built package on Node 20 against a local `ws` server.
+
+## Schemas
+
+The contract comes from [`cortadis-com/schemas`](https://github.com/cortadis-com/schemas),
+pinned by tag. `SCHEMAS_VERSION` holds the tag and `schemas/` a committed copy of its
+files; generation reads only from there.
+
+```sh
+scripts/sync-schemas v0.2.0   # pin a new tag (no argument: re-download the pinned one)
+```
+
+then regenerate and commit. CI fails when the committed copy or the generated code is
+stale. A new schemas release opens a bump PR automatically (`.github/workflows/schemas-bump.yml`,
+triggered by `repository_dispatch` type `schemas-released` from the server repo, or run it
+by hand with a tag).

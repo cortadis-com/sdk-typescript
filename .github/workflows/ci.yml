@@ -1,0 +1,82 @@
+name: ci
+
+# Lint, type-check, test and build the TypeScript SDK. The contract is the pinned copy
+# in schemas/ (SCHEMAS_VERSION); check:generated fails when src/generated is stale.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: check (node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22, 24]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # The committed schemas/ match the tag in SCHEMAS_VERSION.
+      - name: pinned schemas are intact
+        run: |
+          scripts/sync-schemas
+          git diff --exit-code -- schemas SCHEMAS_VERSION
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # Generated types match schemas/*.json (a contract change needs `pnpm generate`).
+      - run: pnpm check:generated
+      # strict + noUncheckedIndexedAccess, over src, tests and examples.
+      - run: pnpm typecheck
+      # typescript-eslint strict-type-checked, with no-explicit-any and no-unsafe-* as errors.
+      - run: pnpm lint
+      - run: pnpm test
+      - run: pnpm build
+      # The built declarations contain no `any`.
+      - run: pnpm check:any
+      - uses: actions/upload-artifact@v4
+        if: matrix.node == 22
+        with:
+          name: sdk-typescript-dist
+          path: dist
+
+  node20:
+    # The package supports Node 20 at runtime (the dev tools need 22+): load the build
+    # through ESM and CJS and talk to a local socket with `ws`.
+    name: runtime (node 20)
+    needs: check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: sdk-typescript-dist
+          path: dist
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      # Outside the package, so npm doesn't try to install the dev tools.
+      - name: smoke
+        run: |
+          mkdir -p "$RUNNER_TEMP/smoke/scripts"
+          cp -r dist "$RUNNER_TEMP/smoke/"
+          cp scripts/smoke.mjs "$RUNNER_TEMP/smoke/scripts/"
+          cd "$RUNNER_TEMP/smoke"
+          npm init -y >/dev/null
+          npm pkg set type=module
+          npm install ws@8
+          node scripts/smoke.mjs
