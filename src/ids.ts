@@ -12,6 +12,10 @@ export type RoomId = Brand<string, 'RoomId'>;
 export type MessageId = Brand<string, 'MessageId'>;
 export type RequestId = Brand<string, 'RequestId'>;
 export type LetterId = Brand<string, 'LetterId'>;
+export type TokenId = Brand<string, 'TokenId'>;
+export type ApiKeyId = Brand<string, 'ApiKeyId'>;
+export type AppId = Brand<string, 'AppId'>;
+export type OrgId = Brand<string, 'OrgId'>;
 /** A person (`usr_`) or an agent (`ag_`). */
 export type Principal = PersonId | AgentId;
 
@@ -47,6 +51,13 @@ export const MessageId: IdKind<MessageId> = idKind('MessageId', 'msg_');
 export const RequestId: IdKind<RequestId> = idKind('RequestId', 'req_');
 /** Letter IDs have no fixed prefix; any non-empty string is accepted. */
 export const LetterId: IdKind<LetterId> = idKind('LetterId', '');
+/** An agent token's ID (`tok_`), never the token itself. */
+export const TokenId: IdKind<TokenId> = idKind('TokenId', 'tok_');
+/** An API key's ID (`key_`), never the secret. */
+export const ApiKeyId: IdKind<ApiKeyId> = idKind('ApiKeyId', 'key_');
+/** An app's ID (`app_`), also its OAuth `client_id`. */
+export const AppId: IdKind<AppId> = idKind('AppId', 'app_');
+export const OrgId: IdKind<OrgId> = idKind('OrgId', 'org_');
 
 export const Principal: IdKind<Principal> = {
   prefix: '',
