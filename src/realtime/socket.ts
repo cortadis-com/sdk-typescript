@@ -6,7 +6,7 @@
 import { ENDPOINTS, type Environment, backoff, newClientId } from '../env.js';
 import { CortadisError } from '../errors.js';
 import type { MessageId, RoomId } from '../ids.js';
-import type { MessageDraft } from '../types.js';
+import type { MessageDraft, MessagePatch, MessageUpdated } from '../types.js';
 import { type ClientFrame, type ServerFrame, decodeServerFrame } from './frames.js';
 
 /** The part of a WebSocket the SDK uses: the DOM, Node 22+ and the `ws` package all fit. */
@@ -66,6 +66,12 @@ interface PendingSend {
   readonly frame: ClientFrame;
 }
 
+interface PendingUpdate {
+  readonly resolve: (updated: MessageUpdated) => void;
+  readonly reject: (error: CortadisError) => void;
+  readonly timer: ReturnType<typeof setTimeout>;
+}
+
 export class RealtimeClient {
   readonly #options: RealtimeOptions;
   readonly #url: string;
@@ -75,6 +81,8 @@ export class RealtimeClient {
   /** Subscribed rooms and the last seq seen in each (undefined before the first). */
   readonly #rooms = new Map<RoomId, number | undefined>();
   readonly #pending = new Map<string, PendingSend>();
+  /** Updates waiting for `updated`, by client_id. Never replayed: an append may have landed. */
+  readonly #pendingUpdates = new Map<string, PendingUpdate>();
   #socket: WebSocketLike | undefined;
   #state: ConnectionState = 'idle';
   #ping: ReturnType<typeof setInterval> | undefined;
@@ -168,6 +176,7 @@ export class RealtimeClient {
       pending.reject(new CortadisError({ code: 'unavailable', message: 'socket closed', status: 0 }));
     }
     this.#pending.clear();
+    this.#rejectUpdates('socket closed');
     this.#rejectWaiters(new CortadisError({ code: 'unavailable', message: 'socket closed', status: 0 }));
   }
 
@@ -200,15 +209,49 @@ export class RealtimeClient {
    * Post a message. Resolves with its id on `sent`; rejects with the server's error.
    * `clientId` is the idempotency key: a resend after a reconnect reuses it.
    */
-  send(room: RoomId, draft: MessageDraft, options: { clientId?: string } = {}): Promise<MessageId> {
+  send(room: RoomId, draft: MessageDraft, options: { clientId?: string; streaming?: boolean } = {}): Promise<MessageId> {
     const clientId = options.clientId ?? newClientId();
-    const frame: ClientFrame = { ...draft, op: 'send', room, client_id: clientId };
+    const frame: ClientFrame = {
+      ...draft,
+      op: 'send',
+      room,
+      client_id: clientId,
+      ...(options.streaming ? { streaming: true } : {}),
+    };
     return new Promise<MessageId>((resolve, reject) => {
       const timer = setTimeout(() => {
         this.#pending.delete(clientId);
         reject(new CortadisError({ code: 'unavailable', message: 'send timed out', status: 0, clientId }));
       }, this.#options.sendTimeoutMs ?? 30_000);
       this.#pending.set(clientId, { resolve, reject, timer, frame });
+      this.#write(frame);
+    });
+  }
+
+  /**
+   * Replace (`text`) or extend (`append`) a streaming message this caller sent, and/or
+   * finish it. Resolves on `updated`. Rejects with `unavailable` when the socket is not
+   * open or drops before the answer: an append is never resent, since it may have landed.
+   */
+  update(id: MessageId, patch: MessagePatch, options: { clientId?: string } = {}): Promise<MessageUpdated> {
+    const clientId = options.clientId ?? newClientId();
+    if (this.#socket?.readyState !== OPEN) {
+      return Promise.reject(new CortadisError({ code: 'unavailable', message: 'socket not open', status: 0, clientId }));
+    }
+    const frame: ClientFrame = {
+      op: 'update',
+      id,
+      client_id: clientId,
+      ...(patch.text === undefined ? {} : { text: patch.text }),
+      ...(patch.append === undefined ? {} : { append: patch.append }),
+      ...(patch.done === undefined ? {} : { done: patch.done }),
+    };
+    return new Promise<MessageUpdated>((resolve, reject) => {
+      const timer = setTimeout(() => {
+        this.#pendingUpdates.delete(clientId);
+        reject(new CortadisError({ code: 'unavailable', message: 'update timed out', status: 0, clientId }));
+      }, this.#options.sendTimeoutMs ?? 30_000);
+      this.#pendingUpdates.set(clientId, { resolve, reject, timer });
       this.#write(frame);
     });
   }
@@ -243,6 +286,14 @@ export class RealtimeClient {
     const waiters = this.#openWaiters;
     this.#openWaiters = [];
     for (const w of waiters) w.reject(error);
+  }
+
+  #rejectUpdates(message: string): void {
+    for (const [clientId, pending] of this.#pendingUpdates) {
+      clearTimeout(pending.timer);
+      pending.reject(new CortadisError({ code: 'unavailable', message, status: 0, clientId }));
+    }
+    this.#pendingUpdates.clear();
   }
 
   #clearTimers(): void {
@@ -344,6 +395,7 @@ export class RealtimeClient {
   #onDrop(error: CortadisError, fatal: boolean): void {
     if (this.#ping) clearInterval(this.#ping);
     this.#ping = undefined;
+    this.#rejectUpdates('socket dropped');
     if (this.#state === 'closed') return;
     const reconnect = this.#options.reconnect;
     if (fatal || reconnect === false) {
@@ -395,6 +447,15 @@ export class RealtimeClient {
         }
         break;
       }
+      case 'updated': {
+        const pending = frame.client_id === null ? undefined : this.#pendingUpdates.get(frame.client_id);
+        if (pending && frame.client_id !== null) {
+          clearTimeout(pending.timer);
+          this.#pendingUpdates.delete(frame.client_id);
+          pending.resolve({ id: frame.id, streaming: frame.streaming });
+        }
+        break;
+      }
       case 'error': {
         const error = new CortadisError({
           code: frame.raw_code,
@@ -403,16 +464,23 @@ export class RealtimeClient {
           clientId: frame.client_id,
         });
         const pending = frame.client_id === undefined ? undefined : this.#pending.get(frame.client_id);
+        const update = frame.client_id === undefined ? undefined : this.#pendingUpdates.get(frame.client_id);
         if (pending && frame.client_id !== undefined) {
           clearTimeout(pending.timer);
           this.#pending.delete(frame.client_id);
           pending.reject(error);
+        } else if (update && frame.client_id !== undefined) {
+          clearTimeout(update.timer);
+          this.#pendingUpdates.delete(frame.client_id);
+          update.reject(error);
         } else {
           this.#emitError(error);
         }
         break;
       }
       case 'edited':
+      case 'request':
+      case 'letter':
       case 'state':
       case 'typing':
       case 'inbox':
