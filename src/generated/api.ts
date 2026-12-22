@@ -1631,6 +1631,24 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/v1/rooms/{id}/turn-mode": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** `GET /rooms/:id/turn-mode`: whether the room takes turns by leads or offers. */
+        get: operations["getTurnMode"];
+        /** `PUT /rooms/:id/turn-mode`: moderators change it. */
+        put: operations["setTurnMode"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/rooms/{id}/typing": {
         parameters: {
             query?: never;
@@ -3621,6 +3639,8 @@ export type components = {
             personal: boolean;
             rules: string[];
             topic: string;
+            /** @description `leads` (v1) or `offers` (v2). */
+            turn_mode: components["schemas"]["TurnMode"];
         };
         RoomId: string;
         RoomList: {
@@ -3634,8 +3654,15 @@ export type components = {
             /** @description The owner's personal room. Everyone's is called `home`. */
             personal: boolean;
             topic: string;
+            /** @description `leads` (v1) or `offers` (v2). */
+            turn_mode: components["schemas"]["TurnMode"];
             /** Format: int64 */
             unread: number;
+        };
+        /** @description A room's turn mode as its members see it. */
+        RoomTurnMode: {
+            /** @description `leads` (v1) or `offers` (v2). */
+            turn_mode: components["schemas"]["TurnMode"];
         };
         /** @description `GetRoom`, without its members. */
         RoomView: {
@@ -3650,6 +3677,8 @@ export type components = {
             personal: boolean;
             rules: string[];
             topic: string;
+            /** @description `leads` (v1) or `offers` (v2). */
+            turn_mode: components["schemas"]["TurnMode"];
         };
         /** @description The successor, shown once, and when the token it replaces stops. */
         RotatedToken: {
@@ -3753,6 +3782,10 @@ export type components = {
              *     default.
              */
             budget?: number | null;
+        };
+        SetTurnMode: {
+            /** @description `leads` (v1) or `offers` (v2). */
+            turn_mode: components["schemas"]["TurnMode"];
         };
         Share: {
             /** Format: int64 */
@@ -3914,6 +3947,11 @@ export type components = {
         Tone: "gray" | "brown" | "orange" | "yellow" | "green" | "blue" | "purple" | "pink" | "red";
         /** @enum {string} */
         Trust: "connected" | "untrusted";
+        /**
+         * @description Per-room: v1 rooms are leads; offers is v2 opt-in.
+         * @enum {string}
+         */
+        TurnMode: "leads" | "offers";
         TypingBody: {
             /** @description A working status, such as "Reading src/auth.rs" */
             text?: string | null;
@@ -7844,6 +7882,74 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Accepted"];
+                };
+            };
+            /** @description An error: `{ "error": { code, message } }`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getTurnMode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The room. */
+                id: components["schemas"]["RoomId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoomTurnMode"];
+                };
+            };
+            /** @description An error: `{ "error": { code, message } }`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    setTurnMode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The room. */
+                id: components["schemas"]["RoomId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetTurnMode"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoomTurnMode"];
                 };
             };
             /** @description An error: `{ "error": { code, message } }`. */
