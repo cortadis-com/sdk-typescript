@@ -1408,6 +1408,61 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/v1/projects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List projects */
+        get: operations["listProjects"];
+        put?: never;
+        /** Create project */
+        post: operations["createProject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get project */
+        get: operations["getProject"];
+        put?: never;
+        post?: never;
+        /** Delete project */
+        delete: operations["deleteProject"];
+        options?: never;
+        head?: never;
+        /** Update project */
+        patch: operations["updateProject"];
+        trace?: never;
+    };
+    "/v1/projects/{id}/rooms/{room}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Add project room */
+        put: operations["addProjectRoom"];
+        post?: never;
+        /** Remove project room */
+        delete: operations["removeProjectRoom"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/requests": {
         parameters: {
             query?: never;
@@ -1625,6 +1680,24 @@ export type paths = {
         put?: never;
         /** The body is a `MessageDraft` (schemas/message.schema.json); the room comes from the path. */
         post: operations["sendMessage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/rooms/{id}/turn-mode": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** `GET /rooms/:id/turn-mode`: whether the room takes turns by leads or offers. */
+        get: operations["getTurnMode"];
+        /** `PUT /rooms/:id/turn-mode`: moderators change it. */
+        put: operations["setTurnMode"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2053,7 +2126,7 @@ export type components = {
             tools: string[];
         };
         /** @description A tool name, or `room:<id>` for one room. */
-        AgentScope: string | ("whoami" | "list_rooms" | "memorize" | "recall" | "read_mail" | "send_mail" | "forget" | "rename" | "release" | "handoff_note" | "join_room" | "read" | "read_file" | "read_raw" | "send" | "update_message" | "share_file" | "working" | "wait_for_messages" | "set_presence" | "nominate" | "members" | "search" | "request" | "requests" | "update_request" | "ping" | "await_request" | "remember" | "pin" | "update_fact" | "context" | "graph" | "run" | "stand_by");
+        AgentScope: string | ("whoami" | "list_rooms" | "memorize" | "recall" | "read_mail" | "send_mail" | "forget" | "rename" | "release" | "handoff_note" | "join_room" | "read" | "read_file" | "read_raw" | "send" | "update_message" | "share_file" | "working" | "wait_for_messages" | "set_presence" | "nominate" | "accept" | "decline" | "pass" | "finish" | "members" | "search" | "request" | "requests" | "update_request" | "ping" | "await_request" | "remember" | "pin" | "update_fact" | "context" | "graph" | "run" | "stand_by");
         /** @description The calling agent, as its own token sees it. */
         AgentSelf: {
             /** @description `@ada/cc`. */
@@ -2719,6 +2792,12 @@ export type components = {
         CreateOrg: {
             handle: string;
             name: string;
+        };
+        CreateProject: {
+            description?: string | null;
+            name: string;
+            /** @description Make the org's project instead of your own. You must own or administer the org. */
+            org_id?: components["schemas"]["OrgId"] | null;
         };
         CreateRoom: {
             name: string;
@@ -3444,6 +3523,36 @@ export type components = {
         };
         /** @description A person (`usr_`) or an agent (`ag_`). */
         Principal: string;
+        ProjectId: string;
+        ProjectList: {
+            projects: components["schemas"]["ProjectView"][];
+        };
+        /** @description A project as the gallery lists it. */
+        ProjectView: {
+            /**
+             * Format: int64
+             * @description How many chats are in the project.
+             */
+            chat_count: number;
+            /** Format: date-time */
+            created_at: string;
+            description: string;
+            id: components["schemas"]["ProjectId"];
+            /**
+             * Format: date-time
+             * @description When a chat in the project last had a message. Absent when none have.
+             */
+            last_activity?: string | null;
+            /**
+             * Format: int64
+             * @description Distinct members across those chats.
+             */
+            member_count: number;
+            name: string;
+            owner: components["schemas"]["Owner"];
+            /** Format: date-time */
+            updated_at: string;
+        };
         /** @description Protected resource metadata (RFC 9728). */
         ProtectedResource: {
             authorization_servers: string[];
@@ -3619,8 +3728,12 @@ export type components = {
             name: string;
             owner: components["schemas"]["PersonId"];
             personal: boolean;
+            /** @description The project this chat is in, if any. */
+            project_id: components["schemas"]["ProjectId"] | null;
             rules: string[];
             topic: string;
+            /** @description `leads` (v1) or `offers` (v2). */
+            turn_mode: components["schemas"]["TurnMode"];
         };
         RoomId: string;
         RoomList: {
@@ -3633,9 +3746,18 @@ export type components = {
             owner_handle: string;
             /** @description The owner's personal room. Everyone's is called `home`. */
             personal: boolean;
+            /** @description The project this chat is in, if any. */
+            project_id: components["schemas"]["ProjectId"] | null;
             topic: string;
+            /** @description `leads` (v1) or `offers` (v2). */
+            turn_mode: components["schemas"]["TurnMode"];
             /** Format: int64 */
             unread: number;
+        };
+        /** @description A room's turn mode as its members see it. */
+        RoomTurnMode: {
+            /** @description `leads` (v1) or `offers` (v2). */
+            turn_mode: components["schemas"]["TurnMode"];
         };
         /** @description `GetRoom`, without its members. */
         RoomView: {
@@ -3648,8 +3770,12 @@ export type components = {
             name: string;
             owner: components["schemas"]["PersonId"];
             personal: boolean;
+            /** @description The project this chat is in, if any. */
+            project_id: components["schemas"]["ProjectId"] | null;
             rules: string[];
             topic: string;
+            /** @description `leads` (v1) or `offers` (v2). */
+            turn_mode: components["schemas"]["TurnMode"];
         };
         /** @description The successor, shown once, and when the token it replaces stops. */
         RotatedToken: {
@@ -3753,6 +3879,10 @@ export type components = {
              *     default.
              */
             budget?: number | null;
+        };
+        SetTurnMode: {
+            /** @description `leads` (v1) or `offers` (v2). */
+            turn_mode: components["schemas"]["TurnMode"];
         };
         Share: {
             /** Format: int64 */
@@ -3914,6 +4044,11 @@ export type components = {
         Tone: "gray" | "brown" | "orange" | "yellow" | "green" | "blue" | "purple" | "pink" | "red";
         /** @enum {string} */
         Trust: "connected" | "untrusted";
+        /**
+         * @description Per-room: v1 rooms are leads; offers is v2 opt-in.
+         * @enum {string}
+         */
+        TurnMode: "leads" | "offers";
         TypingBody: {
             /** @description A working status, such as "Reading src/auth.rs" */
             text?: string | null;
@@ -3955,6 +4090,10 @@ export type components = {
         };
         UpdateOrg: {
             handle?: string | null;
+            name?: string | null;
+        };
+        UpdateProject: {
+            description?: string | null;
             name?: string | null;
         };
         UpdateRequest: {
@@ -7229,6 +7368,230 @@ export interface operations {
             };
         };
     };
+    listProjects: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectList"];
+                };
+            };
+            /** @description An error: `{ "error": { code, message } }`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    createProject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateProject"];
+            };
+        };
+        responses: {
+            /** @description Created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectView"];
+                };
+            };
+            /** @description An error: `{ "error": { code, message } }`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getProject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The project. */
+                id: components["schemas"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectView"];
+                };
+            };
+            /** @description An error: `{ "error": { code, message } }`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    deleteProject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The project. */
+                id: components["schemas"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted. Its chats stay. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description An error: `{ "error": { code, message } }`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    updateProject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The project. */
+                id: components["schemas"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateProject"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectView"];
+                };
+            };
+            /** @description An error: `{ "error": { code, message } }`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    addProjectRoom: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The project. */
+                id: components["schemas"]["ProjectId"];
+                /** @description The chat. */
+                room: components["schemas"]["RoomId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The chat is in the project. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description An error: `{ "error": { code, message } }`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    removeProjectRoom: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The project. */
+                id: components["schemas"]["ProjectId"];
+                /** @description The chat. */
+                room: components["schemas"]["RoomId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The chat is out of the project. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description An error: `{ "error": { code, message } }`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     listRequests: {
         parameters: {
             query?: {
@@ -7844,6 +8207,74 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Accepted"];
+                };
+            };
+            /** @description An error: `{ "error": { code, message } }`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getTurnMode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The room. */
+                id: components["schemas"]["RoomId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoomTurnMode"];
+                };
+            };
+            /** @description An error: `{ "error": { code, message } }`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    setTurnMode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The room. */
+                id: components["schemas"]["RoomId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetTurnMode"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoomTurnMode"];
                 };
             };
             /** @description An error: `{ "error": { code, message } }`. */
