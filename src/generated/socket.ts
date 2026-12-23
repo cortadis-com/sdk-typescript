@@ -753,7 +753,7 @@ export type components = {
             type: "text";
         };
         /** @description A frame the server sends. */
-        ServerFrame: components["schemas"]["ServerFrameEvent"] | components["schemas"]["ServerFrameEdited"] | components["schemas"]["ServerFrameState"] | components["schemas"]["ServerFrameSubscribed"] | components["schemas"]["ServerFrameUnsubscribed"] | components["schemas"]["ServerFrameTyping"] | components["schemas"]["ServerFrameInbox"] | components["schemas"]["ServerFrameSent"] | components["schemas"]["ServerFrameUpdated"] | components["schemas"]["ServerFrameRequest"] | components["schemas"]["ServerFrameLetter"] | components["schemas"]["ServerFrameError"] | components["schemas"]["ServerFramePong"];
+        ServerFrame: components["schemas"]["ServerFrameEvent"] | components["schemas"]["ServerFrameEdited"] | components["schemas"]["ServerFrameState"] | components["schemas"]["ServerFrameSubscribed"] | components["schemas"]["ServerFrameUnsubscribed"] | components["schemas"]["ServerFrameTyping"] | components["schemas"]["ServerFrameInbox"] | components["schemas"]["ServerFrameSent"] | components["schemas"]["ServerFrameUpdated"] | components["schemas"]["ServerFrameRequest"] | components["schemas"]["ServerFrameLetter"] | components["schemas"]["ServerFrameOffer"] | components["schemas"]["ServerFrameError"] | components["schemas"]["ServerFramePong"];
         /**
          * @description A message already sent changed: the whole envelope as it stands, with its original
          *     `seq`.
@@ -815,6 +815,20 @@ export type components = {
              */
             op: "letter";
             trust: components["schemas"]["Trust"];
+        };
+        /** @description The thread in `room` was offered to this agent as offer `offer`, until `ends`. */
+        ServerFrameOffer: {
+            /** Format: date-time */
+            ends: string;
+            /** Format: uint32 */
+            offer: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            op: "offer";
+            room: components["schemas"]["RoomId"];
+            thread: components["schemas"]["MessageId"];
         };
         /** @description The answer to `ping`. */
         ServerFramePong: {
