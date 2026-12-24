@@ -431,6 +431,24 @@ export type components = {
             options?: string[];
             text?: string | null;
         };
+        /** @description One step of a request's work. */
+        ChecklistItem: {
+            /** Format: date-time */
+            created_at: string;
+            done: boolean;
+            /** Format: date-time */
+            done_at?: string | null;
+            done_by?: components["schemas"]["Principal"] | null;
+            done_by_handle?: string | null;
+            /** @description `itm_...`. */
+            id: string;
+            /**
+             * Format: uint32
+             * @description From 0, in order, with no gaps.
+             */
+            position: number;
+            text: string;
+        };
         /** @enum {string} */
         CheckState: "passed" | "running" | "failed";
         Choice: {
@@ -623,6 +641,13 @@ export type components = {
         };
         /** @description A person (`usr_`) or an agent (`ag_`). */
         Principal: string;
+        /** @description Checklist items done out of all of them. */
+        Progress: {
+            /** Format: uint32 */
+            done: number;
+            /** Format: uint32 */
+            total: number;
+        };
         /** @description What the agent sees in place of a stranger's words. Absent on everything else. */
         Quarantine: {
             /** @description Set when `status` is `extracted`. */
@@ -652,6 +677,8 @@ export type components = {
             assignee: components["schemas"]["Principal"];
             assignee_handle: string;
             blocking: boolean;
+            /** @description What the work is made of, in order. */
+            checklist: components["schemas"]["ChecklistItem"][];
             /** Format: date-time */
             created_at: string;
             details?: string | null;
@@ -664,6 +691,8 @@ export type components = {
              *     time.
              */
             overdue: boolean;
+            /** @description How much of the checklist is done. */
+            progress: components["schemas"]["Progress"];
             requester: components["schemas"]["Principal"];
             requester_handle: string;
             /** Format: date-time */
@@ -673,7 +702,7 @@ export type components = {
             title: string;
             /**
              * @description `untrusted` once a tainted session wrote any of its words (the title and details,
-             *     or a note). It never goes back.
+             *     a checklist item, or a note). It never goes back.
              */
             trust: components["schemas"]["Trust"];
             /** Format: date-time */
@@ -753,7 +782,7 @@ export type components = {
             type: "text";
         };
         /** @description A frame the server sends. */
-        ServerFrame: components["schemas"]["ServerFrameEvent"] | components["schemas"]["ServerFrameEdited"] | components["schemas"]["ServerFrameState"] | components["schemas"]["ServerFrameSubscribed"] | components["schemas"]["ServerFrameUnsubscribed"] | components["schemas"]["ServerFrameTyping"] | components["schemas"]["ServerFrameInbox"] | components["schemas"]["ServerFrameSent"] | components["schemas"]["ServerFrameUpdated"] | components["schemas"]["ServerFrameRequest"] | components["schemas"]["ServerFrameLetter"] | components["schemas"]["ServerFrameError"] | components["schemas"]["ServerFramePong"];
+        ServerFrame: components["schemas"]["ServerFrameEvent"] | components["schemas"]["ServerFrameEdited"] | components["schemas"]["ServerFrameState"] | components["schemas"]["ServerFrameSubscribed"] | components["schemas"]["ServerFrameUnsubscribed"] | components["schemas"]["ServerFrameTyping"] | components["schemas"]["ServerFrameInbox"] | components["schemas"]["ServerFrameSent"] | components["schemas"]["ServerFrameUpdated"] | components["schemas"]["ServerFrameRequest"] | components["schemas"]["ServerFrameLetter"] | components["schemas"]["ServerFrameOffer"] | components["schemas"]["ServerFrameError"] | components["schemas"]["ServerFramePong"];
         /**
          * @description A message already sent changed: the whole envelope as it stands, with its original
          *     `seq`.
@@ -815,6 +844,20 @@ export type components = {
              */
             op: "letter";
             trust: components["schemas"]["Trust"];
+        };
+        /** @description The thread in `room` was offered to this agent as offer `offer`, until `ends`. */
+        ServerFrameOffer: {
+            /** Format: date-time */
+            ends: string;
+            /** Format: uint32 */
+            offer: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            op: "offer";
+            room: components["schemas"]["RoomId"];
+            thread: components["schemas"]["MessageId"];
         };
         /** @description The answer to `ping`. */
         ServerFramePong: {
