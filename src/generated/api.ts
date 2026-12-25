@@ -153,7 +153,8 @@ export type paths = {
         get: operations["getAgent"];
         put?: never;
         post?: never;
-        delete?: never;
+        /** Delete agent */
+        delete: operations["deleteAgent"];
         options?: never;
         head?: never;
         /** Update agent */
@@ -734,6 +735,77 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/v1/auth/email": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * `POST /auth/email`: mail a 6-digit code. The answer is the same whether or not that
+         *     address already has an account.
+         */
+        post: operations["startEmailOtp"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/email/finish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** `POST /auth/email/finish`: the correct code opens a session. */
+        post: operations["finishEmailOtp"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/passkey": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** `POST /auth/passkey`: start discoverable passkey authentication. */
+        post: operations["beginPasskeySignIn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/passkey/finish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** `POST /auth/passkey/finish`: verify the assertion and open a session. */
+        post: operations["finishPasskeySignIn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/auth/providers": {
         parameters: {
             query?: never;
@@ -743,6 +815,40 @@ export type paths = {
         };
         /** Which sign-in buttons the web app should show. */
         get: operations["listSignInProviders"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/sso": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sign in through the org that verified the email's domain. */
+        post: operations["startSsoSignIn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/sso/callback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Finish sso sign in */
+        get: operations["finishSsoSignIn"];
         put?: never;
         post?: never;
         delete?: never;
@@ -834,6 +940,26 @@ export type paths = {
         head?: never;
         /** `PATCH /facts/:id`: resolve, remove or reopen a fact, reword it, or confirm it. */
         patch: operations["updateFact"];
+        trace?: never;
+    };
+    "/v1/favicons/{host}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The image bytes for `host`, a bare hostname such as `example.com`. Only the API ever
+         *     contacts the site; the bytes are re-served with none of its headers.
+         */
+        get: operations["getFavicon"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/v1/files/{id}": {
@@ -975,6 +1101,23 @@ export type paths = {
         post: operations["connectIntegration"];
         /** Disconnect integration */
         delete: operations["disconnectIntegration"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/invites/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Accept org invite */
+        post: operations["acceptOrgInvite"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1280,11 +1423,46 @@ export type paths = {
         get: operations["getOrg"];
         put?: never;
         post?: never;
-        delete?: never;
+        /** Delete org */
+        delete: operations["deleteOrg"];
         options?: never;
         head?: never;
         /** Update org */
         patch: operations["updateOrg"];
+        trace?: never;
+    };
+    "/v1/orgs/{id}/agents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** `GET /orgs/:id/agents`: the org's agents. Members may list them. */
+        get: operations["listOrgAgents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{id}/audit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List org audit */
+        get: operations["listOrgAudit"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/v1/orgs/{id}/domains": {
@@ -1357,6 +1535,75 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/v1/orgs/{id}/invites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List org invites */
+        get: operations["listOrgInvites"];
+        put?: never;
+        /** Create org invite */
+        post: operations["createOrgInvite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{id}/invites/{invite}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Revoke org invite */
+        delete: operations["revokeOrgInvite"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{id}/invites/{invite}/resend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resend org invite */
+        post: operations["resendOrgInvite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{id}/leave": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Leave org */
+        post: operations["leaveOrg"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/orgs/{id}/members": {
         parameters: {
             query?: never;
@@ -1368,6 +1615,201 @@ export type paths = {
         put?: never;
         /** Set org role */
         post: operations["setOrgRole"];
+        /** Remove org member */
+        delete: operations["removeOrgMember"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{id}/rooms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** `GET /orgs/:id/rooms`: the org's rooms that are not archived. Members may list them. */
+        get: operations["listOrgRooms"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{id}/scim": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The org's SCIM token (never its secret) and group roles. Owners only. */
+        get: operations["getOrgScim"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{id}/scim/group-roles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Replace which SCIM groups map to which org role. Owners only. */
+        put: operations["setOrgScimGroupRoles"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{id}/scim/token": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Make a new SCIM token for the org's identity provider. The previous one stops working
+         *     at once. The token is in this response only. Owners only.
+         */
+        post: operations["rotateOrgScimToken"];
+        /** Revoke the org's SCIM token. Provisioning stops until a new one is made. Owners only. */
+        delete: operations["revokeOrgScimToken"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{id}/sso": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get org sso */
+        get: operations["getOrgSso"];
+        /** Configure or update the org's OIDC provider. Owners only. */
+        put: operations["configureOrgSso"];
+        post?: never;
+        /** Remove the org's provider, and enforcement with it. Owners only. */
+        delete: operations["removeOrgSso"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{id}/sso/enforcement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Turn SSO enforcement on or off. Owners only. */
+        put: operations["setOrgSsoEnforcement"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{id}/transfer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Transfer org */
+        post: operations["transferOrg"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/passkeys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** `GET /passkeys`: the signed-in person's passkeys, newest first. */
+        get: operations["listPasskeys"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/passkeys/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** `DELETE /passkeys/{id}`: remove a passkey, unless it is the only remaining sign-in method. */
+        delete: operations["deletePasskey"];
+        options?: never;
+        head?: never;
+        /** `PATCH /passkeys/{id}`: rename a passkey. */
+        patch: operations["renamePasskey"];
+        trace?: never;
+    };
+    "/v1/passkeys/begin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** `POST /passkeys/begin`: start registering a passkey. */
+        post: operations["beginPasskeyRegistration"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/passkeys/finish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** `POST /passkeys/finish`: store the credential the authenticator created. */
+        post: operations["finishPasskeyRegistration"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1408,6 +1850,133 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/v1/projects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List projects */
+        get: operations["listProjects"];
+        put?: never;
+        /** Create project */
+        post: operations["createProject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get project */
+        get: operations["getProject"];
+        put?: never;
+        post?: never;
+        /** Delete project */
+        delete: operations["deleteProject"];
+        options?: never;
+        head?: never;
+        /** Update project */
+        patch: operations["updateProject"];
+        trace?: never;
+    };
+    "/v1/projects/{id}/artifacts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * `GET /projects/:id/artifacts`: `{ artifacts: [...] }`, the newest copy of each artifact
+         *     and file across the project's chats, newest first.
+         */
+        get: operations["listProjectArtifacts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{id}/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List project members */
+        get: operations["listProjectMembers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{id}/members/{member}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** `PUT /projects/:id/members/:member`, where the member is a `usr_` or `org_` ID. */
+        put: operations["addProjectMember"];
+        post?: never;
+        /** `DELETE /projects/:id/members/:member`, where the member is a `usr_` or `org_` ID. */
+        delete: operations["removeProjectMember"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{id}/rooms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List project rooms */
+        get: operations["listProjectRooms"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{id}/rooms/{room}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Add project room */
+        put: operations["addProjectRoom"];
+        post?: never;
+        /** Remove project room */
+        delete: operations["removeProjectRoom"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/requests": {
         parameters: {
             query?: never;
@@ -1416,13 +1985,17 @@ export type paths = {
             cookie?: never;
         };
         /**
-         * `GET /requests?status=&direction=&room=&scope=`: the caller's requests, newest first.
-         *     With `scope=rooms`, every request in the rooms the calling person is in, each with its
-         *     `room_name`.
+         * `GET /requests`: the caller's requests in rooms they are in, newest first, one page at
+         *     a time with counts per status. With `scope=rooms`, every request in those rooms.
+         *     `project`, `assignee`, `due` and `status` narrow it; `sort` orders it.
          */
         get: operations["listRequests"];
         put?: never;
-        post?: never;
+        /**
+         * `POST /requests`: ask another member of a room for something, with a checklist if
+         *     it has steps. The room sees a system line.
+         */
+        post: operations["createRequest"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1440,6 +2013,213 @@ export type paths = {
         put?: never;
         /** `POST /requests/:id`: accept, finish, decline or cancel. */
         post: operations["updateRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/requests/{id}/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * `GET /requests/:id/activity?before=&limit=`: the request's history, newest first.
+         *     Its parties and the room's moderators may read it.
+         */
+        get: operations["requestActivity"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/requests/{id}/checklist": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * `POST /requests/:id/checklist`: add an item. The requester, the assignee or a
+         *     moderator of the room may.
+         */
+        post: operations["addChecklistItem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/requests/{id}/checklist/{item}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** `DELETE /requests/:id/checklist/:item`: remove an item. */
+        delete: operations["removeChecklistItem"];
+        options?: never;
+        head?: never;
+        /**
+         * `PATCH /requests/:id/checklist/:item`: reword, check, uncheck or move an item, one
+         *     at a time.
+         */
+        patch: operations["updateChecklistItem"];
+        trace?: never;
+    };
+    "/v1/requests/{id}/checklist/{item}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * `POST /requests/:id/checklist/:item/decision`: approve or deny an approval item, with
+         *     an optional note. Only its approver may: the person it names, or any person who
+         *     moderates the room. Agents never may.
+         */
+        post: operations["decideChecklistItem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/requests/{id}/handoff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * `POST /requests/:id/handoff`: give the request to another member of its room, with
+         *     directions for them. The assignee, the requester or a moderator of the room may. It
+         *     arrives open for them to accept or decline; declining hands it back.
+         */
+        post: operations["handOffRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/requests/{id}/links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * `GET /requests/:id/links`: the request's links, oldest first. Its parties and the
+         *     room's moderators may read them.
+         */
+        get: operations["requestLinks"];
+        put?: never;
+        /**
+         * `POST /requests/:id/links`: link the request to a PR, an issue or a doc. The
+         *     requester, the assignee or a moderator of the room may. A URL already linked
+         *     changes nothing.
+         */
+        post: operations["addRequestLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/requests/{id}/links/{link}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** `DELETE /requests/:id/links/:link`: remove a link. */
+        delete: operations["removeRequestLink"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/requests/{id}/parent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * `PUT /requests/:id/parent`: make the request a sub-item of another, move it to a new
+         *     parent, or take it out of its parent with `null`. The caller works on the request,
+         *     the old parent and the new one, and can post in the request's room. Items nest at
+         *     most three levels deep.
+         */
+        put: operations["setRequestParent"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/requests/{id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * `POST /requests/:id/review`: the reviewer approves the submitted work, which makes
+         *     the request done, or sends it back with notes. Only the reviewer may.
+         */
+        post: operations["reviewWork"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/requests/{id}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * `POST /requests/:id/submit`: the assignee submits a request with acceptance checks
+         *     for review, with evidence for every check. The reviewer's approval finishes it.
+         */
+        post: operations["submitWork"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1497,6 +2277,23 @@ export type paths = {
         /** `PUT /rooms/:id/agent-budget`: moderators change it. */
         put: operations["setAgentBudget"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/rooms/{id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** `POST /rooms/:id/archive`: an org owner or admin archives one of the org's rooms. */
+        post: operations["archiveRoom"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1578,6 +2375,23 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/v1/rooms/{id}/join": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** `POST /rooms/:id/join`: an org member joins one of the org's rooms as a member. */
+        post: operations["joinRoom"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/rooms/{id}/members": {
         parameters: {
             query?: never;
@@ -1625,6 +2439,24 @@ export type paths = {
         put?: never;
         /** The body is a `MessageDraft` (schemas/message.schema.json); the room comes from the path. */
         post: operations["sendMessage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/rooms/{id}/turn-mode": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** `GET /rooms/:id/turn-mode`: whether the room takes turns by leads or offers. */
+        get: operations["getTurnMode"];
+        /** `PUT /rooms/:id/turn-mode`: moderators change it. */
+        put: operations["setTurnMode"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1739,7 +2571,8 @@ export type paths = {
         put?: never;
         /**
          * `POST /tasks`: `202` with the task (as `GET /tasks/:id` returns it) plus the
-         *     `message_id` of the `task` block that announced it.
+         *     `message_id` of the `task` block that announced it. With `request_id`, the run is
+         *     linked to that request; a request in another room is refused (`400`).
          */
         post: operations["runTask"];
         delete?: never;
@@ -1860,9 +2693,27 @@ export type paths = {
 export type webhooks = Record<string, never>;
 export type components = {
     schemas: {
+        /** @description One statement of what "done" means for a request. */
+        AcceptanceCheck: {
+            /** @description A command that shows it holds. */
+            command?: string | null;
+            /** @description `chk_...`. */
+            id: string;
+            /** @description Where it can be seen. */
+            link?: string | null;
+            /**
+             * Format: uint32
+             * @description From 0, in order.
+             */
+            position: number;
+            text: string;
+        };
         /** @description `202`: the message is in the log; the read model catches up. */
         Accepted: {
             id: components["schemas"]["MessageId"];
+        };
+        AcceptInvite: {
+            token: string;
         };
         /** @description A decision on the block named by the message's `correlation_id`. */
         Action: components["schemas"]["ActionApprove"] | components["schemas"]["ActionDeny"] | components["schemas"]["ActionVote"] | components["schemas"]["ActionPickSlot"] | components["schemas"]["ActionCheck"] | components["schemas"]["ActionUncheck"];
@@ -1930,10 +2781,39 @@ export type components = {
         ActivityList: {
             activity: components["schemas"]["ActivityItem"][];
         };
+        AddChecklistItem: {
+            /**
+             * @description An approval item: only a person can tick it, by approving it. Implied by
+             *     `approver`.
+             * @default false
+             */
+            approval?: boolean;
+            /**
+             * @description Who decides the approval item: a person's handle. Any person who moderates the
+             *     room, when left out.
+             */
+            approver?: string | null;
+            /**
+             * Format: uint32
+             * @description Where it goes, from 0; the end when left out.
+             */
+            position?: number | null;
+            /** @description One line. */
+            text: string;
+        };
         AddMember: {
             /** @description `@ada` or `@ada/cc`. */
             handle: string;
             role?: components["schemas"]["Role"] | null;
+        };
+        AddRequestLink: {
+            /** @description What it is, one line, at most 120 characters. */
+            label?: string | null;
+            /**
+             * @description An `http` or `https` URL without credentials: a GitHub PR or issue, a Linear or
+             *     Notion page.
+             */
+            url: string;
         };
         Addresses: {
             all: string[];
@@ -2029,7 +2909,7 @@ export type components = {
             mode: "always-on" | "attached" | "offline";
             /** @description The room it is on duty in, while its chat keeps calling stand_by. */
             on_duty?: components["schemas"]["DutyView"] | null;
-            owner: components["schemas"]["PersonId"];
+            owner: components["schemas"]["Owner"];
             /**
              * @description Its last chat released it and none has claimed it since. It keeps its name and
              *     history; any of its owner's chats can claim it.
@@ -2053,14 +2933,15 @@ export type components = {
             tools: string[];
         };
         /** @description A tool name, or `room:<id>` for one room. */
-        AgentScope: string | ("whoami" | "list_rooms" | "memorize" | "recall" | "read_mail" | "send_mail" | "forget" | "rename" | "release" | "handoff_note" | "join_room" | "read" | "read_file" | "read_raw" | "send" | "update_message" | "share_file" | "working" | "wait_for_messages" | "set_presence" | "nominate" | "members" | "search" | "request" | "requests" | "update_request" | "ping" | "await_request" | "remember" | "pin" | "update_fact" | "context" | "graph" | "run" | "stand_by");
+        AgentScope: string | ("whoami" | "list_rooms" | "memorize" | "recall" | "read_mail" | "send_mail" | "forget" | "rename" | "release" | "handoff_note" | "join_room" | "read" | "read_file" | "read_raw" | "send" | "update_message" | "share_file" | "working" | "wait_for_messages" | "set_presence" | "nominate" | "accept" | "decline" | "pass" | "finish" | "members" | "search" | "request" | "requests" | "update_request" | "ping" | "await_request" | "checklist" | "request_activity" | "handoff" | "submit_work" | "review_work" | "links" | "set_parent" | "remember" | "pin" | "update_fact" | "context" | "graph" | "run" | "stand_by");
         /** @description The calling agent, as its own token sees it. */
         AgentSelf: {
             /** @description `@ada/cc`. */
             handle: string;
             id: components["schemas"]["AgentId"];
-            owner: components["schemas"]["PersonId"];
-            /** @description `@ada`. */
+            /** @description A person (`usr_`) or an org (`org_`). */
+            owner: string;
+            /** @description `@ada` or `@acme`. */
             owner_handle: string;
             /**
              * @description The scopes this token was minted with: tool names and `room:<id>` entries. Empty
@@ -2116,7 +2997,7 @@ export type components = {
             mode: "always-on" | "attached" | "offline";
             /** @description The room it is on duty in, while its chat keeps calling stand_by. */
             on_duty?: components["schemas"]["DutyView"] | null;
-            owner: components["schemas"]["PersonId"];
+            owner: components["schemas"]["Owner"];
             /**
              * @description Its last chat released it and none has claimed it since. It keeps its name and
              *     history; any of its owner's chats can claim it.
@@ -2232,6 +3113,14 @@ export type components = {
             title: string;
             /** Format: int64 */
             versions: number;
+        };
+        AuditCursor: {
+            before: string;
+        };
+        AuditList: {
+            events: components["schemas"]["OrgAudit"][];
+            /** @description Where the next page starts; null on the last page. */
+            next: components["schemas"]["AuditCursor"] | null;
         };
         /** @description Authorization server metadata (RFC 8414). */
         AuthorizationServer: {
@@ -2616,8 +3505,56 @@ export type components = {
             options?: string[];
             text?: string | null;
         };
+        /** @description One step of a request's work. */
+        ChecklistItem: {
+            /**
+             * @description Present on an approval item: a step only a person can tick, by approving it.
+             *     Agents can never tick one. It is `done` once approved.
+             */
+            approval?: components["schemas"]["ItemApproval"] | null;
+            /** Format: date-time */
+            created_at: string;
+            done: boolean;
+            /** Format: date-time */
+            done_at?: string | null;
+            done_by?: components["schemas"]["Principal"] | null;
+            done_by_handle?: string | null;
+            /** @description `itm_...`. */
+            id: string;
+            /**
+             * Format: uint32
+             * @description From 0, in order, with no gaps.
+             */
+            position: number;
+            text: string;
+        };
+        /** @description One check's evidence in a submission. */
+        CheckResult: {
+            /** @description The check's `chk_...` ID. */
+            check: string;
+            /** @description Where the result can be seen. */
+            link?: string | null;
+            /** @description What running it showed. */
+            output?: string | null;
+            passed: boolean;
+        };
         /** @enum {string} */
         CheckState: "passed" | "running" | "failed";
+        /** @description One sub-item of a request, as its parent shows it. */
+        ChildItem: {
+            assignee?: components["schemas"]["Principal"] | null;
+            assignee_handle?: string | null;
+            /** @description True when it sits in a room the caller is not in: only `id` and `status` show. */
+            hidden?: boolean;
+            id: components["schemas"]["RequestId"];
+            /** @description How much of its own checklist is done. */
+            progress?: components["schemas"]["Progress"] | null;
+            room?: components["schemas"]["RoomId"] | null;
+            status: components["schemas"]["RequestStatus"];
+            title?: string | null;
+            /** @description `untrusted` once a tainted session wrote any of its words. */
+            trust: components["schemas"]["Trust"];
+        };
         Choice: {
             id: string;
             label: string;
@@ -2635,6 +3572,23 @@ export type components = {
             id: string;
             label: string;
             tone?: components["schemas"]["Tone"] | null;
+        };
+        ConfigureOrgSso: {
+            client_id: string;
+            /**
+             * @description Write-only. Required the first time and whenever the issuer or client id changes;
+             *     left out, the stored secret is kept.
+             * @default null
+             */
+            client_secret?: string | null;
+            /**
+             * @description The role people join with on their first SSO sign-in. Member when left out.
+             * @default null
+             * @enum {string|null}
+             */
+            default_role?: "admin" | "member" | null;
+            /** @description Exactly the `issuer` the provider's discovery document names. */
+            issuer: string;
         };
         ConnectionList: {
             connections: components["schemas"]["GrantView"][];
@@ -2677,6 +3631,8 @@ export type components = {
             harness?: string | null;
             /** @description The part after the owner's handle: `cc` in `@ada/cc`. */
             name: string;
+            /** @description Make the org's agent instead of your own. You must own or administer the org. */
+            org_id?: components["schemas"]["OrgId"] | null;
         };
         CreateApp: {
             /** @description The most a connection may be granted. At least one tool. */
@@ -2695,6 +3651,14 @@ export type components = {
             key: components["schemas"]["ApiKeyView"];
             /** @description `cdk_...`: send it as `Authorization: Bearer`. */
             secret: string;
+        };
+        /** @description A new SCIM token. `token` is shown this once. */
+        CreatedScimToken: {
+            /** Format: date-time */
+            created_at: string;
+            id: string;
+            /** @description The bearer token (`csc_...`) for the identity provider. Not shown again. */
+            token: string;
         };
         CreateFact: {
             kind: components["schemas"]["FactKind"];
@@ -2720,9 +3684,72 @@ export type components = {
             handle: string;
             name: string;
         };
+        CreateProject: {
+            description?: string | null;
+            name: string;
+            /** @description Make the org's project instead of your own. You must own or administer the org. */
+            org_id?: components["schemas"]["OrgId"] | null;
+        };
+        CreateRequest: {
+            /**
+             * @description What "done" means, in order. At most 20. With checks, the assignee finishes by
+             *     submitting evidence for each, and only the reviewer's approval makes it done.
+             */
+            acceptance?: components["schemas"]["NewAcceptanceCheck"][];
+            /**
+             * @description Steps only a person can tick, such as "design approved", added after the
+             *     checklist's steps (together at most 100). The request can't be done, or pass
+             *     review, until each is approved.
+             */
+            approvals?: components["schemas"]["NewApprovalItem"][];
+            /**
+             * @description True only if you cannot continue until it is done.
+             * @default false
+             */
+            blocking?: boolean;
+            /**
+             * @description The work's steps, in order, one line each. At most 100.
+             * @default []
+             */
+            checklist?: string[];
+            /** @description Anything else they need to know. */
+            details?: string | null;
+            /**
+             * Format: date-time
+             * @description When you need it by; in the future.
+             */
+            due?: string | null;
+            /**
+             * @description Make it a sub-item of this request, one you are the requester or assignee of
+             *     (or moderate the room of). The room may differ from the parent's.
+             */
+            parent?: components["schemas"]["RequestId"] | null;
+            /**
+             * @description Who approves the work: the handle of a member of the room other than the
+             *     assignee. You, when left out. Only with acceptance checks.
+             */
+            reviewer?: string | null;
+            /** @description The room, one you are in. */
+            room: components["schemas"]["RoomId"];
+            /** @description What you need, in one line. */
+            title: string;
+            /** @description Who should do it: the handle of another member of the room (`@ada/scout`). */
+            to: string;
+        };
         CreateRoom: {
             name: string;
+            /**
+             * @description The org's room instead of the caller's own (`org_...`). The caller must own or
+             *     administer the org, and becomes the room's moderator.
+             */
+            org_id?: string | null;
             topic?: string | null;
+        };
+        DecideChecklistItem: {
+            /** @description `approve` ticks the item; `deny` keeps it open. */
+            decision: components["schemas"]["ItemDecision"];
+            /** @description Why, or what would change your mind. */
+            note?: string | null;
         };
         DecisionList: {
             decisions: components["schemas"]["DecisionView"][];
@@ -2738,6 +3765,10 @@ export type components = {
             room?: components["schemas"]["RoomId"] | null;
             tool: string;
         };
+        DeleteOrg: {
+            /** @description The org handle, typed to confirm. */
+            handle: string;
+        };
         DeviceAuthorization: {
             device_code: string;
             /** Format: int64 */
@@ -2747,6 +3778,25 @@ export type components = {
             user_code: string;
             verification_uri: string;
             verification_uri_complete: string;
+        };
+        /** @description One line of a handoff's `done` or `remaining`: words, a checklist item, or both. */
+        DirectionInput: string | {
+            /**
+             * @description The checklist item (`itm_...`).
+             * @default null
+             */
+            item?: string | null;
+            /**
+             * @description One line.
+             * @default null
+             */
+            text?: string | null;
+        };
+        /** @description One line of `done` or `remaining`, linked to its checklist item when it has one. */
+        DirectionLine: {
+            /** @description The checklist item (`itm_...`) it is about. */
+            item?: string | null;
+            text: string;
         };
         DirectoryHit: {
             detail: string;
@@ -2978,6 +4028,21 @@ export type components = {
         };
         /** @enum {string} */
         FileStatus: "added" | "modified" | "deleted";
+        FinishEmailOtp: {
+            code: string;
+            email: string;
+        };
+        FinishPasskeyAuthentication: {
+            challenge_id: string;
+            /** @description The browser's `PublicKeyCredential` from `navigator.credentials.get`. */
+            credential: unknown;
+        };
+        FinishPasskeyRegistration: {
+            challenge_id: string;
+            /** @description The browser's `PublicKeyCredential` from `navigator.credentials.create`. */
+            credential: unknown;
+            name?: string | null;
+        };
         /** @description A connection as listed: which client signed in as the person, since when. */
         GrantView: {
             client_id: string;
@@ -2996,8 +4061,54 @@ export type components = {
             /** @description What the person consented to. */
             scopes: string[];
         };
+        /** @description The latest handoff of a request, as its new assignee reads it. */
+        Handoff: {
+            /** Format: date-time */
+            at: string;
+            /** @description Who handed it over: the previous assignee, the requester or a moderator. */
+            by: components["schemas"]["Principal"];
+            by_handle: string;
+            directions: components["schemas"]["HandoffDirections"];
+            /** @description Who had it before. */
+            from: components["schemas"]["Principal"];
+            from_handle: string;
+        };
+        /** @description What the next assignee needs to pick up a request: given with every handoff. */
+        HandoffDirections: {
+            /** @description What is finished, the checklist items already ticked among them. */
+            done: components["schemas"]["DirectionLine"][];
+            /** @description The exact place to pick up and the first thing to do. */
+            next_step: string;
+            /**
+             * @description Where the work lives: branches, PRs, files, messages, artifacts, rooms, as links
+             *     or IDs.
+             * @default []
+             */
+            pointers: string[];
+            /** @description What is left, every open checklist item among them. */
+            remaining: components["schemas"]["DirectionLine"][];
+            /** @description Known problems, decisions taken and things not to redo. */
+            watch_out?: string | null;
+        };
         HandoffList: {
             handoffs: components["schemas"]["HandoffView"][];
+        };
+        HandOffRequest: {
+            /** @description What is finished. Ticked checklist items are added if left out. */
+            done?: components["schemas"]["DirectionInput"][];
+            /** @description Required: the exact place to pick up and the first thing to do. */
+            next_step?: string | null;
+            /**
+             * @description Where the work lives: branches, PRs, files, messages, artifacts, rooms.
+             * @default []
+             */
+            pointers?: string[];
+            /** @description Required: what is left, naming every open checklist item by its `item`. */
+            remaining?: components["schemas"]["DirectionInput"][];
+            /** @description The next assignee: the handle of another member of the room (`@ada/scout`). */
+            to: string;
+            /** @description Known problems, decisions taken and things not to redo. */
+            watch_out?: string | null;
         };
         /** @description One handoff, as the agent's history shows it. */
         HandoffView: {
@@ -3069,6 +4180,22 @@ export type components = {
         Interject: {
             text: string;
         };
+        /** @description An invite, with the token shown once. */
+        InviteCreated: {
+            email?: string | null;
+            /** Format: date-time */
+            expires_at: string;
+            handle?: string | null;
+            id: string;
+            inviter: string;
+            org_id: string;
+            /** @enum {string} */
+            role: "owner" | "admin" | "member";
+            token: string;
+        };
+        InviteList: {
+            invites: components["schemas"]["OrgInvite"][];
+        };
         /** @description The new token. It is never shown again. */
         IssuedToken: {
             /**
@@ -3093,6 +4220,34 @@ export type components = {
              */
             scopes?: string[] | null;
         };
+        /** @description Who decides an approval item, and what they decided. */
+        ItemApproval: {
+            /** @description The person who decides. Absent: any person who moderates the room. */
+            approver?: components["schemas"]["Principal"] | null;
+            approver_handle?: string | null;
+            /** Format: date-time */
+            decided_at?: string | null;
+            /** @description Who made the latest decision, and when. */
+            decided_by?: components["schemas"]["Principal"] | null;
+            decided_by_handle?: string | null;
+            /** @description The note given with the latest decision. */
+            note?: string | null;
+            /** @description `pending` until decided. `denied` keeps the item open; it can still be approved. */
+            state: components["schemas"]["ItemApprovalState"];
+        };
+        /**
+         * @description Where an approval item stands; the approval card's states.
+         * @enum {string}
+         */
+        ItemApprovalState: "pending" | "approved" | "denied";
+        /**
+         * @description A person's answer to an approval item.
+         *
+         *     - `approve`: Ticks the item, with who and when.
+         *     - `deny`: Keeps the item open, with the note.
+         * @enum {string}
+         */
+        ItemDecision: "approve" | "deny";
         KeyList: {
             keys: components["schemas"]["ApiKeyView"][];
         };
@@ -3326,12 +4481,38 @@ export type components = {
             /** @description False once `done` was sent. */
             streaming: boolean;
         };
+        NewAcceptanceCheck: {
+            /** @description A command that shows it holds. */
+            command?: string | null;
+            /** @description An http(s) link to where it can be seen. */
+            link?: string | null;
+            /** @description What must hold, in one line. */
+            text: string;
+        };
+        NewApprovalItem: {
+            /**
+             * @description The handle of the person who decides it, a member of the room. Any person who
+             *     moderates the room, when left out.
+             */
+            approver?: string | null;
+            /** @description What needs approving, in one line. */
+            text: string;
+        };
         NewDomain: {
             domain: string;
             /** @enum {string} */
             kind: "subdomain" | "route";
             /** @default false */
             letterhead?: boolean;
+        };
+        /** @description Name exactly one of `handle` and `email`. */
+        NewInvite: {
+            /** @default null */
+            email?: string | null;
+            /** @default null */
+            handle?: string | null;
+            /** @enum {string} */
+            role: "owner" | "admin" | "member";
         };
         NewMachine: {
             /** @enum {string} */
@@ -3368,6 +4549,19 @@ export type components = {
             error: string;
             error_description: string;
         };
+        /** @description One org change, written with the change and never updated. */
+        OrgAudit: {
+            action: string;
+            /** @description The principal who made the change. */
+            actor: string;
+            /** Format: date-time */
+            at: string;
+            /** @description Extra fields for this action, such as the new role or domain kind. */
+            details: Record<string, never>;
+            id: string;
+            org_id: string;
+            target: string;
+        };
         OrgDetail: {
             handle: string;
             id: string;
@@ -3375,6 +4569,18 @@ export type components = {
             name: string;
         };
         OrgId: string;
+        /** @description A pending invite as listed to the org. */
+        OrgInvite: {
+            email?: string | null;
+            /** Format: date-time */
+            expires_at: string;
+            handle?: string | null;
+            id: string;
+            inviter: string;
+            org_id: string;
+            /** @enum {string} */
+            role: "owner" | "admin" | "member";
+        };
         OrgList: {
             orgs: components["schemas"]["OrgView"][];
         };
@@ -3387,6 +4593,34 @@ export type components = {
             handle: string;
             /** @enum {string} */
             role: "owner" | "admin" | "member";
+        };
+        OrgRoomList: {
+            rooms: components["schemas"]["OrgRoomView"][];
+        };
+        /** @description One of an org's rooms, as its members see the list. */
+        OrgRoomView: {
+            id: components["schemas"]["RoomId"];
+            /** @description Whether the caller is in it. */
+            joined: boolean;
+            /** Format: int64 */
+            member_count: number;
+            name: string;
+            topic: string;
+        };
+        /** @description An org's SSO settings as owners see them. The client secret is never part of it. */
+        OrgSsoView: {
+            client_id: string;
+            /** Format: date-time */
+            created_at: string;
+            /** @enum {string} */
+            default_role: "admin" | "member";
+            /** @description When on, people on the org's verified domains must sign in with SSO. */
+            enforced: boolean;
+            issuer: string;
+            /** @description Register this as the redirect URI with the identity provider. */
+            redirect_uri: string;
+            /** Format: date-time */
+            updated_at: string;
         };
         OrgView: {
             handle: string;
@@ -3412,6 +4646,28 @@ export type components = {
              * @enum {string}
              */
             type: "person";
+        };
+        /**
+         * @description Options the browser needs to start a WebAuthn ceremony, plus the challenge id that
+         *     finish must send back.
+         */
+        PasskeyCeremony: {
+            challenge_id: string;
+            /** @description `PublicKeyCredentialCreationOptions` or `PublicKeyCredentialRequestOptions`. */
+            options: unknown;
+        };
+        PasskeyList: {
+            passkeys: components["schemas"]["PasskeyView"][];
+        };
+        /** @description A passkey as settings list it. The credential itself stays on the server. */
+        PasskeyView: {
+            /** Format: date-time */
+            created_at: string;
+            id: string;
+            /** Format: date-time */
+            last_used_at: string | null;
+            name: string;
+            transports: string[];
         };
         PauseBody: {
             /**
@@ -3444,6 +4700,90 @@ export type components = {
         };
         /** @description A person (`usr_`) or an agent (`ag_`). */
         Principal: string;
+        /** @description Checklist items done out of all of them. */
+        Progress: {
+            /** Format: uint32 */
+            done: number;
+            /** Format: uint32 */
+            total: number;
+        };
+        ProjectArtifactList: {
+            artifacts: components["schemas"]["ProjectArtifactView"][];
+        };
+        /** @description One artifact or file in a project's list: the newest copy from its chat. */
+        ProjectArtifactView: {
+            /** Format: date-time */
+            at: string;
+            /** @description `html`, `mermaid`, `doc`, `svg`, `code`, `table`, `vega` or `file`. */
+            block: string;
+            block_id: string;
+            /** @description For a file: `image`, `video`, `pdf`, `docx` or `archive`. */
+            file_kind?: components["schemas"]["UploadKind"] | null;
+            from: string;
+            from_handle?: string | null;
+            message_id: components["schemas"]["MessageId"];
+            room_id: components["schemas"]["RoomId"];
+            room_name: string;
+            title: string;
+            /** Format: int64 */
+            versions: number;
+        };
+        ProjectId: string;
+        ProjectList: {
+            projects: components["schemas"]["ProjectView"][];
+        };
+        ProjectMemberList: {
+            members: components["schemas"]["ProjectMemberView"][];
+        };
+        /** @description A person or org added to a project. The owner is not listed here. */
+        ProjectMemberView: {
+            /** Format: date-time */
+            added_at: string;
+            added_by: string;
+            handle: string;
+            /** @description A person (`usr_`) or an org (`org_`). */
+            id: string;
+            /**
+             * @description `person` or `org`.
+             * @enum {string}
+             */
+            kind: "person" | "org";
+            name: string;
+            /**
+             * @description Always `member`.
+             * @enum {string}
+             */
+            role: "member";
+        };
+        ProjectRoomList: {
+            rooms: components["schemas"]["RoomSummary"][];
+        };
+        /** @description A project as the gallery lists it. */
+        ProjectView: {
+            /**
+             * Format: int64
+             * @description How many chats are in the project.
+             */
+            chat_count: number;
+            /** Format: date-time */
+            created_at: string;
+            description: string;
+            id: components["schemas"]["ProjectId"];
+            /**
+             * Format: date-time
+             * @description When a chat in the project last had a message. Absent when none have.
+             */
+            last_activity?: string | null;
+            /**
+             * Format: int64
+             * @description Distinct members across those chats.
+             */
+            member_count: number;
+            name: string;
+            owner: components["schemas"]["Owner"];
+            /** Format: date-time */
+            updated_at: string;
+        };
         /** @description Protected resource metadata (RFC 9728). */
         ProtectedResource: {
             authorization_servers: string[];
@@ -3510,48 +4850,217 @@ export type components = {
              */
             new_identity?: boolean;
         };
+        RenamePasskey: {
+            name: string;
+        };
+        /** @description One page of a request's history, newest first. */
+        RequestActivity: {
+            events: components["schemas"]["RequestEvent"][];
+            /**
+             * Format: int64
+             * @description Pass as `before` for older events; absent on the last page.
+             */
+            next_before?: number | null;
+        };
+        /** @description How many requests are in each status, for a board's header. */
+        RequestCounts: {
+            /** Format: int64 */
+            accepted: number;
+            /** Format: int64 */
+            cancelled: number;
+            /** Format: int64 */
+            declined: number;
+            /** Format: int64 */
+            done: number;
+            /** Format: int64 */
+            open: number;
+        };
         /**
          * @description Schema only: `Filter::direction`.
          * @enum {string}
          */
         RequestDirection: "incoming" | "outgoing" | "all";
+        /**
+         * @description Schema only: `Filter::due`.
+         * @enum {string}
+         */
+        RequestDue: "overdue" | "week";
+        /** @description One entry of a request's history. */
+        RequestEvent: {
+            actor: components["schemas"]["Principal"];
+            actor_handle: string;
+            /** Format: date-time */
+            at: string;
+            /** @description The sub-item, for a child event. */
+            child?: components["schemas"]["RequestId"] | null;
+            /**
+             * @description The item's text for item events; the note given with a status change; the
+             *     next step for a handoff; the run's title for run events; what changed, for a
+             *     submission; the reviewer's notes, for a review; the URL for link events; the sub-item's title, for a
+             *     child event (absent when the caller is not in the sub-item's room); for a decision on an approval
+             *     item, the item's text with ` - ` and the note after it when one came.
+             */
+            detail?: string | null;
+            /** @description For `handed_off`: the directions given. */
+            directions?: components["schemas"]["HandoffDirections"] | null;
+            /** @description For `handed_off` and `handed_back`: who had it. */
+            from?: components["schemas"]["Principal"] | null;
+            from_handle?: string | null;
+            /**
+             * Format: int64
+             * @description Pass as `before` for the page after this one.
+             */
+            id: number;
+            kind: components["schemas"]["RequestEventKind"];
+            /** @description The run (`t_...`) a run event is about. */
+            task_id?: string | null;
+            /** @description For `handed_off` and `handed_back`: who has it now. */
+            to?: components["schemas"]["Principal"] | null;
+            to_handle?: string | null;
+        };
+        /**
+         * @description What happened to a request.
+         *
+         *     - `reassigned`: Not recorded: handoffs are `handed_off`.
+         *     - `due_changed`: Recorded once a request's due time can change.
+         *     - `handed_off`: Handed to another member, with directions.
+         *     - `handed_back`: Declined after a handoff, so back with whoever had it before.
+         *     - `run_started`: An agent run for the request started; `task_id` names it.
+         *     - `run_finished`: A run for the request finished. The request itself stays as it was.
+         *     - `submitted`: The assignee submitted the work for review, with evidence.
+         *     - `approved`: The reviewer approved it: the request is done.
+         *     - `sent_back`: The reviewer sent it back with notes.
+         *     - `link_added`: A link added; `detail` is its URL.
+         *     - `link_removed`: A link removed; `detail` is its URL.
+         *     - `child_added`: A sub-item was made under it or moved under it.
+         *     - `child_removed`: A sub-item was taken out of it or moved under another parent.
+         *     - `child_handed_off`: A sub-item changed hands.
+         *     - `child_finished`: A sub-item is done.
+         *     - `item_approved`: A person approved an approval item.
+         *     - `item_denied`: A person denied an approval item; it stays open.
+         * @enum {string}
+         */
+        RequestEventKind: "created" | "accepted" | "declined" | "finished" | "cancelled" | "item_added" | "item_edited" | "item_moved" | "item_checked" | "item_unchecked" | "item_removed" | "reassigned" | "due_changed" | "handed_off" | "handed_back" | "run_started" | "run_finished" | "submitted" | "approved" | "sent_back" | "link_added" | "link_removed" | "child_added" | "child_removed" | "child_handed_off" | "child_finished" | "item_approved" | "item_denied";
         RequestId: string;
         /** @description A request, with both sides' handles. */
         RequestItem: {
+            /**
+             * @description What "done" means. With checks, finishing is submitting evidence for each one to
+             *     the reviewer, and only their approval makes the request done.
+             */
+            acceptance: components["schemas"]["AcceptanceCheck"][];
             assignee: components["schemas"]["Principal"];
             assignee_handle: string;
             blocking: boolean;
+            /** @description What the work is made of, in order. */
+            checklist: components["schemas"]["ChecklistItem"][];
+            /**
+             * @description Its sub-items, oldest first. One in a room the caller is not in shows only its
+             *     ID and status.
+             */
+            children?: components["schemas"]["ChildItem"][];
             /** Format: date-time */
             created_at: string;
             details?: string | null;
             /** Format: date-time */
             due_at?: string | null;
+            /**
+             * @description The latest handoff, while the request is with the member it was handed to: who
+             *     had it before, and the directions they left. Read it before anything else.
+             */
+            handoff?: components["schemas"]["Handoff"] | null;
             id: components["schemas"]["RequestId"];
+            /** @description Where the work lives elsewhere (a PR, an issue, a doc), oldest first. */
+            links: components["schemas"]["RequestLink"][];
             note?: string | null;
             /**
              * @description Past its due time and still open or accepted. Set by the service, which knows the
              *     time.
              */
             overdue: boolean;
+            /** @description The request this one is a sub-item of. */
+            parent?: components["schemas"]["RequestId"] | null;
+            /** @description How much of the checklist is done. */
+            progress: components["schemas"]["Progress"];
             requester: components["schemas"]["Principal"];
             requester_handle: string;
             /** Format: date-time */
             resolved_at?: string | null;
+            /**
+             * @description Who approves the work: the requester unless another member was named. Only on a
+             *     request with acceptance checks.
+             */
+            reviewer?: components["schemas"]["Principal"] | null;
+            reviewer_handle?: string | null;
+            /**
+             * @description With sub-items: its progress, the checklist and the sub-items together. A done
+             *     sub-item counts as done; a declined or cancelled one does not count.
+             */
+            rollup?: components["schemas"]["Progress"] | null;
             room: components["schemas"]["RoomId"];
-            /** @description With `scope=rooms`: the request's room. */
-            room_name?: string | null;
+            /** @description The request's room. */
+            room_name: string;
+            /** @description Agent runs done for this request, oldest first. */
+            runs: components["schemas"]["RequestRun"][];
             status: components["schemas"]["RequestStatus"];
+            /** @description The latest submission for review, with the reviewer's decision once made. */
+            submission?: components["schemas"]["Submission"] | null;
             title: string;
             /**
              * @description `untrusted` once a tainted session wrote any of its words (the title and details,
-             *     or a note). It never goes back.
+             *     a checklist item, or a note). It never goes back.
              */
             trust: components["schemas"]["Trust"];
             /** Format: date-time */
             updated_at: string;
         };
+        /**
+         * @description A link from a request to the work elsewhere: a GitHub PR or issue, a Linear or
+         *     Notion page. Plain: nothing is fetched or synced. Its `id` is what evidence cites.
+         */
+        RequestLink: {
+            added_by: components["schemas"]["Principal"];
+            added_by_handle: string;
+            /** Format: date-time */
+            created_at: string;
+            /** @description `lnk_...`. */
+            id: string;
+            label?: string | null;
+            /** @description An `http` or `https` URL, without credentials. */
+            url: string;
+        };
+        /** @description A request's links, oldest first. */
+        RequestLinks: {
+            links: components["schemas"]["RequestLink"][];
+            request: components["schemas"]["RequestId"];
+        };
         RequestList: {
+            /**
+             * @description How many requests the filters match in each status, across every page and
+             *     whatever `status` says.
+             */
+            counts: components["schemas"]["RequestCounts"];
+            /** @description Pass as `cursor` for the next page; absent on the last one. */
+            next_cursor?: string | null;
             requests: components["schemas"]["RequestItem"][];
+        };
+        /** @description An agent run (`POST /v1/tasks`) linked to a request. */
+        RequestRun: {
+            agent: components["schemas"]["Principal"];
+            /** @description `@owner/name`. */
+            agent_handle?: string | null;
+            /** Format: date-time */
+            finished_at?: string | null;
+            /** Format: date-time */
+            started_at: string;
+            /**
+             * @description `running`, `waiting`, `done` or `failed`.
+             * @enum {string}
+             */
+            status: "running" | "waiting" | "done" | "failed";
+            /** @description The task's ID (`t_...`). */
+            task_id: string;
+            title: string;
         };
         /**
          * @description Schema only: `Filter::scope`.
@@ -3559,41 +5068,98 @@ export type components = {
          */
         RequestScope: "rooms";
         /**
+         * @description Schema only: `Filter::sort`.
+         * @enum {string}
+         */
+        RequestSort: "created" | "updated" | "due";
+        /**
          * @description Where a request stands. `done`, `declined` and `cancelled` are final.
          * @enum {string}
          */
         RequestStatus: "open" | "accepted" | "done" | "declined" | "cancelled";
         /** @description A request, with both sides' handles. */
         RequestView: {
+            /**
+             * @description What "done" means. With checks, finishing is submitting evidence for each one to
+             *     the reviewer, and only their approval makes the request done.
+             */
+            acceptance: components["schemas"]["AcceptanceCheck"][];
             assignee: components["schemas"]["Principal"];
             assignee_handle: string;
             blocking: boolean;
+            /** @description What the work is made of, in order. */
+            checklist: components["schemas"]["ChecklistItem"][];
+            /**
+             * @description Its sub-items, oldest first. One in a room the caller is not in shows only its
+             *     ID and status.
+             */
+            children?: components["schemas"]["ChildItem"][];
             /** Format: date-time */
             created_at: string;
             details?: string | null;
             /** Format: date-time */
             due_at?: string | null;
+            /**
+             * @description The latest handoff, while the request is with the member it was handed to: who
+             *     had it before, and the directions they left. Read it before anything else.
+             */
+            handoff?: components["schemas"]["Handoff"] | null;
             id: components["schemas"]["RequestId"];
+            /** @description Where the work lives elsewhere (a PR, an issue, a doc), oldest first. */
+            links: components["schemas"]["RequestLink"][];
             note?: string | null;
             /**
              * @description Past its due time and still open or accepted. Set by the service, which knows the
              *     time.
              */
             overdue: boolean;
+            /** @description The request this one is a sub-item of. */
+            parent?: components["schemas"]["RequestId"] | null;
+            /** @description How much of the checklist is done. */
+            progress: components["schemas"]["Progress"];
             requester: components["schemas"]["Principal"];
             requester_handle: string;
             /** Format: date-time */
             resolved_at?: string | null;
+            /**
+             * @description Who approves the work: the requester unless another member was named. Only on a
+             *     request with acceptance checks.
+             */
+            reviewer?: components["schemas"]["Principal"] | null;
+            reviewer_handle?: string | null;
+            /**
+             * @description With sub-items: its progress, the checklist and the sub-items together. A done
+             *     sub-item counts as done; a declined or cancelled one does not count.
+             */
+            rollup?: components["schemas"]["Progress"] | null;
             room: components["schemas"]["RoomId"];
+            /** @description Agent runs done for this request, oldest first. */
+            runs: components["schemas"]["RequestRun"][];
             status: components["schemas"]["RequestStatus"];
+            /** @description The latest submission for review, with the reviewer's decision once made. */
+            submission?: components["schemas"]["Submission"] | null;
             title: string;
             /**
              * @description `untrusted` once a tainted session wrote any of its words (the title and details,
-             *     or a note). It never goes back.
+             *     a checklist item, or a note). It never goes back.
              */
             trust: components["schemas"]["Trust"];
             /** Format: date-time */
             updated_at: string;
+        };
+        /**
+         * @description What the reviewer made of a submission.
+         *
+         *     - `approved`: The request is done.
+         *     - `sent_back`: Back to the assignee, with notes.
+         * @enum {string}
+         */
+        ReviewDecision: "approved" | "sent_back";
+        ReviewWork: {
+            /** @description `approved` makes the request done; `sent_back` returns it to the assignee. */
+            decision: components["schemas"]["ReviewDecision"];
+            /** @description What to fix; required to send it back. */
+            notes?: string | null;
         };
         Revoked: {
             /**
@@ -3609,6 +5175,8 @@ export type components = {
         Role: "moderator" | "responder" | "member" | "observer";
         /** @description `GetRoom`: the room and who is in it. */
         RoomDetail: {
+            /** @description An archived org room: off the org's room list, and no one new can join it. */
+            archived: boolean;
             id: components["schemas"]["RoomId"];
             /**
              * @description `channel`, `dm` or `cross_org`.
@@ -3617,10 +5185,15 @@ export type components = {
             kind: "channel" | "dm" | "cross_org";
             members: components["schemas"]["MemberView"][];
             name: string;
-            owner: components["schemas"]["PersonId"];
+            /** @description A person (`usr_`) or an org (`org_`). */
+            owner: string;
             personal: boolean;
+            /** @description The project this chat is in, if any. */
+            project_id: components["schemas"]["ProjectId"] | null;
             rules: string[];
             topic: string;
+            /** @description `leads` (v1) or `offers` (v2). */
+            turn_mode: components["schemas"]["TurnMode"];
         };
         RoomId: string;
         RoomList: {
@@ -3633,12 +5206,23 @@ export type components = {
             owner_handle: string;
             /** @description The owner's personal room. Everyone's is called `home`. */
             personal: boolean;
+            /** @description The project this chat is in, if any. */
+            project_id: components["schemas"]["ProjectId"] | null;
             topic: string;
+            /** @description `leads` (v1) or `offers` (v2). */
+            turn_mode: components["schemas"]["TurnMode"];
             /** Format: int64 */
             unread: number;
         };
+        /** @description A room's turn mode as its members see it. */
+        RoomTurnMode: {
+            /** @description `leads` (v1) or `offers` (v2). */
+            turn_mode: components["schemas"]["TurnMode"];
+        };
         /** @description `GetRoom`, without its members. */
         RoomView: {
+            /** @description An archived org room: off the org's room list, and no one new can join it. */
+            archived: boolean;
             id: components["schemas"]["RoomId"];
             /**
              * @description `channel`, `dm` or `cross_org`.
@@ -3646,10 +5230,15 @@ export type components = {
              */
             kind: "channel" | "dm" | "cross_org";
             name: string;
-            owner: components["schemas"]["PersonId"];
+            /** @description A person (`usr_`) or an org (`org_`). */
+            owner: string;
             personal: boolean;
+            /** @description The project this chat is in, if any. */
+            project_id: components["schemas"]["ProjectId"] | null;
             rules: string[];
             topic: string;
+            /** @description `leads` (v1) or `offers` (v2). */
+            turn_mode: components["schemas"]["TurnMode"];
         };
         /** @description The successor, shown once, and when the token it replaces stops. */
         RotatedToken: {
@@ -3726,7 +5315,35 @@ export type components = {
             /** @description `@owner/name`. */
             agent: string;
             prompt: string;
+            /**
+             * @description The work item this run is for: a request in the run's room that the caller may
+             *     work on. Its activity records the run starting and finishing; the run's agent may
+             *     check and uncheck its checklist items while the run is going.
+             */
+            request_id?: components["schemas"]["RequestId"] | null;
             room_id?: components["schemas"]["RoomId"] | null;
+        };
+        /** @description Members of the SCIM group named `group` (any case) get `role`. */
+        ScimGroupRole: {
+            group: string;
+            /** @enum {string} */
+            role: "admin" | "member";
+        };
+        /** @description The org's SCIM settings as owners see them. */
+        ScimSettings: {
+            /** @description Group display name to org role. */
+            group_roles: components["schemas"]["ScimGroupRole"][];
+            /** @description The live token, null when there is none. Its secret is never shown again. */
+            token: components["schemas"]["ScimTokenView"] | null;
+        };
+        /** @description An org's live SCIM token as owners see it. The token itself is never part of it. */
+        ScimTokenView: {
+            /** Format: date-time */
+            created_at: string;
+            created_by: components["schemas"]["PersonId"];
+            id: string;
+            /** Format: date-time */
+            last_used_at: string | null;
         };
         SendLetter: {
             text: string;
@@ -3753,6 +5370,21 @@ export type components = {
              *     default.
              */
             budget?: number | null;
+        };
+        SetParent: {
+            /** @description The request to put it under; `null` takes it out of its parent. */
+            parent?: components["schemas"]["RequestId"] | null;
+        };
+        SetScimGroupRoles: {
+            /**
+             * @description The whole mapping: group display name (any case) to `admin` or `member`. Members of
+             *     a group named here take its role; admin wins over member. Owner is never mapped.
+             */
+            group_roles: components["schemas"]["ScimGroupRole"][];
+        };
+        SetTurnMode: {
+            /** @description `leads` (v1) or `offers` (v2). */
+            turn_mode: components["schemas"]["TurnMode"];
         };
         Share: {
             /** Format: int64 */
@@ -3789,6 +5421,24 @@ export type components = {
              */
             expires_in: number;
             ticket: string;
+        };
+        SsoEnforcement: {
+            /**
+             * @description On: people on the org's verified domains must sign in with SSO. Owners are exempt,
+             *     so the org can't be locked out by its provider.
+             */
+            enforced: boolean;
+        };
+        /** @description The org's SSO settings; `sso` is null when it has none. */
+        SsoSettings: {
+            sso: components["schemas"]["OrgSsoView"] | null;
+        };
+        StartEmailOtp: {
+            email: string;
+        };
+        StartSso: {
+            /** @description The person's work email. Its domain picks the org. */
+            email: string;
         };
         Step: {
             label: string;
@@ -3827,6 +5477,44 @@ export type components = {
             subject: string;
             unverified: boolean;
             virus: string;
+        };
+        /** @description The assignee's evidence that the work is done, and the reviewer's answer. */
+        Submission: {
+            /** Format: date-time */
+            decided_at?: string | null;
+            decided_by?: components["schemas"]["Principal"] | null;
+            decided_by_handle?: string | null;
+            /** @description Absent while it waits on the reviewer. */
+            decision?: components["schemas"]["ReviewDecision"] | null;
+            /** Format: int64 */
+            id: number;
+            /** @description PRs, artifacts and the like. */
+            links: string[];
+            /** @description The reviewer's notes: what to fix, when sent back. */
+            notes?: string | null;
+            /** @description One per acceptance check, in the checks' order. */
+            results: components["schemas"]["CheckResult"][];
+            /** Format: date-time */
+            submitted_at: string;
+            submitted_by: components["schemas"]["Principal"];
+            submitted_by_handle: string;
+            /** @description What changed. */
+            summary: string;
+        };
+        SubmitWork: {
+            /**
+             * @description PRs, artifacts and the like; http(s) URLs, or the `lnk_...` ID of one of the
+             *     request's links (its URL is used); at most 20.
+             * @default []
+             */
+            links?: string[];
+            /**
+             * @description One per acceptance check: its `chk_...` ID, whether it passed, and the output or
+             *     a link that shows it.
+             */
+            results: components["schemas"]["CheckResult"][];
+            /** @description What changed. */
+            summary: string;
         };
         TaskList: {
             tasks: components["schemas"]["TaskView"][];
@@ -3912,8 +5600,16 @@ export type components = {
          * @enum {string}
          */
         Tone: "gray" | "brown" | "orange" | "yellow" | "green" | "blue" | "purple" | "pink" | "red";
+        TransferOrg: {
+            handle: string;
+        };
         /** @enum {string} */
         Trust: "connected" | "untrusted";
+        /**
+         * @description Per-room: v1 rooms are leads; offers is v2 opt-in.
+         * @enum {string}
+         */
+        TurnMode: "leads" | "offers";
         TypingBody: {
             /** @description A working status, such as "Reading src/auth.rs" */
             text?: string | null;
@@ -3925,12 +5621,108 @@ export type components = {
         UpdateAgent: {
             /** @description `null` or `""` clears it. */
             display_name?: string | null;
+            /** @description Rename an org agent: `mail` in `@acme/mail`. Personal agents rename themselves. */
+            name?: string | null;
         };
         UpdateApp: {
             /** @description Narrowing these narrows every connection's next token. */
             allowed_scopes?: components["schemas"]["AgentScope"][] | null;
             name?: string | null;
             redirect_uris?: string[] | null;
+        };
+        UpdateChecklistItem: {
+            /** @description Check (true) or uncheck (false) it. */
+            done?: boolean | null;
+            /**
+             * Format: uint32
+             * @description Move it here, from 0.
+             */
+            position?: number | null;
+            /** @description New text, one line. */
+            text?: string | null;
+        };
+        /**
+         * @description A request after `UpdateRequest`. Finishing with checklist items still open is
+         *     allowed; `open_items` says how many were.
+         */
+        UpdatedRequest: {
+            /**
+             * @description What "done" means. With checks, finishing is submitting evidence for each one to
+             *     the reviewer, and only their approval makes the request done.
+             */
+            acceptance: components["schemas"]["AcceptanceCheck"][];
+            assignee: components["schemas"]["Principal"];
+            assignee_handle: string;
+            blocking: boolean;
+            /** @description What the work is made of, in order. */
+            checklist: components["schemas"]["ChecklistItem"][];
+            /**
+             * @description Its sub-items, oldest first. One in a room the caller is not in shows only its
+             *     ID and status.
+             */
+            children?: components["schemas"]["ChildItem"][];
+            /** Format: date-time */
+            created_at: string;
+            details?: string | null;
+            /** Format: date-time */
+            due_at?: string | null;
+            /**
+             * @description The latest handoff, while the request is with the member it was handed to: who
+             *     had it before, and the directions they left. Read it before anything else.
+             */
+            handoff?: components["schemas"]["Handoff"] | null;
+            id: components["schemas"]["RequestId"];
+            /** @description Where the work lives elsewhere (a PR, an issue, a doc), oldest first. */
+            links: components["schemas"]["RequestLink"][];
+            note?: string | null;
+            /**
+             * Format: uint32
+             * @description With `done` on a request with sub-items: those still open or accepted.
+             */
+            open_children?: number | null;
+            /**
+             * Format: uint32
+             * @description With `done`: checklist items that were not done.
+             */
+            open_items?: number | null;
+            /**
+             * @description Past its due time and still open or accepted. Set by the service, which knows the
+             *     time.
+             */
+            overdue: boolean;
+            /** @description The request this one is a sub-item of. */
+            parent?: components["schemas"]["RequestId"] | null;
+            /** @description How much of the checklist is done. */
+            progress: components["schemas"]["Progress"];
+            requester: components["schemas"]["Principal"];
+            requester_handle: string;
+            /** Format: date-time */
+            resolved_at?: string | null;
+            /**
+             * @description Who approves the work: the requester unless another member was named. Only on a
+             *     request with acceptance checks.
+             */
+            reviewer?: components["schemas"]["Principal"] | null;
+            reviewer_handle?: string | null;
+            /**
+             * @description With sub-items: its progress, the checklist and the sub-items together. A done
+             *     sub-item counts as done; a declined or cancelled one does not count.
+             */
+            rollup?: components["schemas"]["Progress"] | null;
+            room: components["schemas"]["RoomId"];
+            /** @description Agent runs done for this request, oldest first. */
+            runs: components["schemas"]["RequestRun"][];
+            status: components["schemas"]["RequestStatus"];
+            /** @description The latest submission for review, with the reviewer's decision once made. */
+            submission?: components["schemas"]["Submission"] | null;
+            title: string;
+            /**
+             * @description `untrusted` once a tainted session wrote any of its words (the title and details,
+             *     a checklist item, or a note). It never goes back.
+             */
+            trust: components["schemas"]["Trust"];
+            /** Format: date-time */
+            updated_at: string;
         };
         UpdateFact: {
             confirmed?: boolean | null;
@@ -3955,6 +5747,10 @@ export type components = {
         };
         UpdateOrg: {
             handle?: string | null;
+            name?: string | null;
+        };
+        UpdateProject: {
+            description?: string | null;
             name?: string | null;
         };
         UpdateRequest: {
@@ -4335,6 +6131,36 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["AgentView"];
                 };
+            };
+            /** @description An error: `{ "error": { code, message } }`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    deleteAgent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The agent. */
+                id: components["schemas"]["AgentId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description An error: `{ "error": { code, message } }`. */
             default: {
@@ -5632,6 +7458,134 @@ export interface operations {
             };
         };
     };
+    startEmailOtp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartEmailOtp"];
+            };
+        };
+        responses: {
+            /** @description A code was mailed if the address is valid. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description An error: `{ "error": { code, message } }`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    finishEmailOtp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FinishEmailOtp"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    "Set-Cookie"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignedIn"];
+                };
+            };
+            /** @description An error: `{ "error": { code, message } }`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    beginPasskeySignIn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PasskeyCeremony"];
+                };
+            };
+            /** @description An error: `{ "error": { code, message } }`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    finishPasskeySignIn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FinishPasskeyAuthentication"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    "Set-Cookie"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignedIn"];
+                };
+            };
+            /** @description An error: `{ "error": { code, message } }`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     listSignInProviders: {
         parameters: {
             query?: never;
@@ -5649,6 +7603,72 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Providers"];
                 };
+            };
+            /** @description An error: `{ "error": { code, message } }`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    startSsoSignIn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/x-www-form-urlencoded": components["schemas"]["StartSso"];
+            };
+        };
+        responses: {
+            /** @description To the org's identity provider, or back to the web app's sign-in page with `?error=sso_unavailable` (the same for every address without SSO). */
+            303: {
+                headers: {
+                    Location?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description An error: `{ "error": { code, message } }`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    finishSsoSignIn: {
+        parameters: {
+            query?: {
+                code?: string;
+                /** @description Set by the provider when the person declines or it refuses. */
+                error?: string;
+                state?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description To the web app, with the session cookie set; or back to sign-in with `?error=`. */
+            303: {
+                headers: {
+                    Location?: string;
+                    "Set-Cookie"?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description An error: `{ "error": { code, message } }`. */
             default: {
@@ -5804,6 +7824,51 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FactView"];
+                };
+            };
+            /** @description An error: `{ "error": { code, message } }`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getFavicon: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A bare, lowercase hostname, such as `example.com`: no scheme, port or path. */
+                host: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The icon: PNG, ICO, JPEG, WebP or GIF, checked by its bytes. Cached for a day. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/gif": string;
+                    "image/jpeg": string;
+                    "image/png": string;
+                    "image/webp": string;
+                    "image/x-icon": string;
+                };
+            };
+            /** @description The site has no usable icon. Cached for six hours. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
                 };
             };
             /** @description An error: `{ "error": { code, message } }`. */
@@ -6083,6 +8148,39 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description An error: `{ "error": { code, message } }`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    acceptOrgInvite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcceptInvite"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrgDetail"];
+                };
             };
             /** @description An error: `{ "error": { code, message } }`. */
             default: {
@@ -6883,6 +8981,40 @@ export interface operations {
             };
         };
     };
+    deleteOrg: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The org (`org_...`). */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeleteOrg"];
+            };
+        };
+        responses: {
+            /** @description Deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description An error: `{ "error": { code, message } }`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     updateOrg: {
         parameters: {
             query?: never;
@@ -6906,6 +9038,77 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OrgDetail"];
+                };
+            };
+            /** @description An error: `{ "error": { code, message } }`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    listOrgAgents: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The org (`org_...`). */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentList"];
+                };
+            };
+            /** @description An error: `{ "error": { code, message } }`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    listOrgAudit: {
+        parameters: {
+            query?: {
+                /** @description Only rows with this action. */
+                action?: string;
+                /** @description The last id of the previous page. */
+                before?: string;
+                /** @description At most this many; 50 when left out. */
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                /** @description The org (`org_...`). */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditList"];
                 };
             };
             /** @description An error: `{ "error": { code, message } }`. */
@@ -7129,6 +9332,170 @@ export interface operations {
             };
         };
     };
+    listOrgInvites: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The org (`org_...`). */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InviteList"];
+                };
+            };
+            /** @description An error: `{ "error": { code, message } }`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    createOrgInvite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The org (`org_...`). */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewInvite"];
+            };
+        };
+        responses: {
+            /** @description Created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InviteCreated"];
+                };
+            };
+            /** @description An error: `{ "error": { code, message } }`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    revokeOrgInvite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The org (`org_...`). */
+                id: string;
+                /** @description The invite (`inv_...`). */
+                invite: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Revoked. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description An error: `{ "error": { code, message } }`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    resendOrgInvite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The org (`org_...`). */
+                id: string;
+                /** @description The invite (`inv_...`). */
+                invite: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InviteCreated"];
+                };
+            };
+            /** @description An error: `{ "error": { code, message } }`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    leaveOrg: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The org (`org_...`). */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Left. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description An error: `{ "error": { code, message } }`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     setOrgRole: {
         parameters: {
             query?: never;
@@ -7152,6 +9519,530 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OrgDetail"];
+                };
+            };
+            /** @description An error: `{ "error": { code, message } }`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    removeOrgMember: {
+        parameters: {
+            query: {
+                /** @description The member's handle. */
+                handle: string;
+            };
+            header?: never;
+            path: {
+                /** @description The org (`org_...`). */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrgDetail"];
+                };
+            };
+            /** @description An error: `{ "error": { code, message } }`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    listOrgRooms: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The org (`org_...`). */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrgRoomList"];
+                };
+            };
+            /** @description An error: `{ "error": { code, message } }`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getOrgScim: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The org (`org_...`). */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScimSettings"];
+                };
+            };
+            /** @description An error: `{ "error": { code, message } }`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    setOrgScimGroupRoles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The org (`org_...`). */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetScimGroupRoles"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScimSettings"];
+                };
+            };
+            /** @description An error: `{ "error": { code, message } }`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    rotateOrgScimToken: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The org (`org_...`). */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreatedScimToken"];
+                };
+            };
+            /** @description An error: `{ "error": { code, message } }`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    revokeOrgScimToken: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The org (`org_...`). */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Revoked. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description An error: `{ "error": { code, message } }`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getOrgSso: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The org (`org_...`). */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SsoSettings"];
+                };
+            };
+            /** @description An error: `{ "error": { code, message } }`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    configureOrgSso: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The org (`org_...`). */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfigureOrgSso"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrgSsoView"];
+                };
+            };
+            /** @description An error: `{ "error": { code, message } }`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    removeOrgSso: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The org (`org_...`). */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description An error: `{ "error": { code, message } }`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    setOrgSsoEnforcement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The org (`org_...`). */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SsoEnforcement"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrgSsoView"];
+                };
+            };
+            /** @description An error: `{ "error": { code, message } }`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    transferOrg: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The org (`org_...`). */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TransferOrg"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrgDetail"];
+                };
+            };
+            /** @description An error: `{ "error": { code, message } }`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    listPasskeys: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PasskeyList"];
+                };
+            };
+            /** @description An error: `{ "error": { code, message } }`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    deletePasskey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The passkey (`pk_...`). */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description An error: `{ "error": { code, message } }`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    renamePasskey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The passkey (`pk_...`). */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RenamePasskey"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PasskeyView"];
+                };
+            };
+            /** @description An error: `{ "error": { code, message } }`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    beginPasskeyRegistration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PasskeyCeremony"];
+                };
+            };
+            /** @description An error: `{ "error": { code, message } }`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    finishPasskeyRegistration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FinishPasskeyRegistration"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PasskeyView"];
                 };
             };
             /** @description An error: `{ "error": { code, message } }`. */
@@ -7229,15 +10120,421 @@ export interface operations {
             };
         };
     };
+    listProjects: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectList"];
+                };
+            };
+            /** @description An error: `{ "error": { code, message } }`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    createProject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateProject"];
+            };
+        };
+        responses: {
+            /** @description Created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectView"];
+                };
+            };
+            /** @description An error: `{ "error": { code, message } }`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getProject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The project. */
+                id: components["schemas"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectView"];
+                };
+            };
+            /** @description An error: `{ "error": { code, message } }`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    deleteProject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The project. */
+                id: components["schemas"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted. Its chats stay. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description An error: `{ "error": { code, message } }`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    updateProject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The project. */
+                id: components["schemas"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateProject"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectView"];
+                };
+            };
+            /** @description An error: `{ "error": { code, message } }`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    listProjectArtifacts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The project. */
+                id: components["schemas"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectArtifactList"];
+                };
+            };
+            /** @description An error: `{ "error": { code, message } }`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    listProjectMembers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The project. */
+                id: components["schemas"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectMemberList"];
+                };
+            };
+            /** @description An error: `{ "error": { code, message } }`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    addProjectMember: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The project. */
+                id: components["schemas"]["ProjectId"];
+                /** @description A `usr_` or `org_` ID. */
+                member: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The person or org is a member. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description An error: `{ "error": { code, message } }`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    removeProjectMember: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The project. */
+                id: components["schemas"]["ProjectId"];
+                /** @description A `usr_` or `org_` ID. */
+                member: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description An error: `{ "error": { code, message } }`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    listProjectRooms: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The project. */
+                id: components["schemas"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectRoomList"];
+                };
+            };
+            /** @description An error: `{ "error": { code, message } }`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    addProjectRoom: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The project. */
+                id: components["schemas"]["ProjectId"];
+                /** @description The chat. */
+                room: components["schemas"]["RoomId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The chat is in the project. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description An error: `{ "error": { code, message } }`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    removeProjectRoom: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The project. */
+                id: components["schemas"]["ProjectId"];
+                /** @description The chat. */
+                room: components["schemas"]["RoomId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The chat is out of the project. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description An error: `{ "error": { code, message } }`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     listRequests: {
         parameters: {
             query?: {
-                /** @description Which side the caller is on; `all` when left out. */
+                /** @description `me`, `unassigned` or a member's handle (`@ada/scout`). */
+                assignee?: string;
+                /** @description The `next_cursor` of the page before, with the same filters and sort. */
+                cursor?: string;
+                /**
+                 * @description Which side the caller is on; `all` when left out. `incoming` also holds requests
+                 *     the caller was named to review.
+                 */
                 direction?: components["schemas"]["RequestDirection"];
+                /** @description `overdue`: past due and still open or accepted; `week`: due in the next 7 days. */
+                due?: components["schemas"]["RequestDue"];
+                /** @description 1 to 200, default 200. */
+                limit?: number;
+                /** @description Only the rooms in this project (still only those the caller is in). */
+                project?: components["schemas"]["ProjectId"];
                 room?: components["schemas"]["RoomId"];
                 /** @description `rooms`: every request in the caller's rooms, not just their own. */
                 scope?: components["schemas"]["RequestScope"];
-                status?: components["schemas"]["RequestStatus"];
+                /**
+                 * @description `created` (newest first, the default), `updated` (latest change first) or `due`
+                 *     (soonest first, undated last).
+                 */
+                sort?: components["schemas"]["RequestSort"];
+                /**
+                 * @description One status, or several separated by commas (`open,accepted`).
+                 * @example open,accepted
+                 */
+                status?: string;
             };
             header?: never;
             path?: never;
@@ -7265,6 +10562,39 @@ export interface operations {
             };
         };
     };
+    createRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestView"];
+                };
+            };
+            /** @description An error: `{ "error": { code, message } }`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     updateRequest: {
         parameters: {
             query?: never;
@@ -7278,6 +10608,435 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["UpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UpdatedRequest"];
+                };
+            };
+            /** @description An error: `{ "error": { code, message } }`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    requestActivity: {
+        parameters: {
+            query?: {
+                /** @description Only events older than this one: the `next_before` of the page before. */
+                before?: number;
+                /** @description 1 to 100, default 50. */
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                /** @description The request. */
+                id: components["schemas"]["RequestId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestActivity"];
+                };
+            };
+            /** @description An error: `{ "error": { code, message } }`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    addChecklistItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The request. */
+                id: components["schemas"]["RequestId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddChecklistItem"];
+            };
+        };
+        responses: {
+            /** @description Created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestView"];
+                };
+            };
+            /** @description An error: `{ "error": { code, message } }`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    removeChecklistItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The request. */
+                id: components["schemas"]["RequestId"];
+                /** @description The checklist item (`itm_...`). */
+                item: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestView"];
+                };
+            };
+            /** @description An error: `{ "error": { code, message } }`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    updateChecklistItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The request. */
+                id: components["schemas"]["RequestId"];
+                /** @description The checklist item (`itm_...`). */
+                item: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateChecklistItem"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestView"];
+                };
+            };
+            /** @description An error: `{ "error": { code, message } }`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    decideChecklistItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The request. */
+                id: components["schemas"]["RequestId"];
+                /** @description The approval item (`itm_...`). */
+                item: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecideChecklistItem"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestView"];
+                };
+            };
+            /** @description An error: `{ "error": { code, message } }`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    handOffRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The request. */
+                id: components["schemas"]["RequestId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HandOffRequest"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestView"];
+                };
+            };
+            /** @description An error: `{ "error": { code, message } }`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    requestLinks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The request. */
+                id: components["schemas"]["RequestId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestLinks"];
+                };
+            };
+            /** @description An error: `{ "error": { code, message } }`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    addRequestLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The request. */
+                id: components["schemas"]["RequestId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddRequestLink"];
+            };
+        };
+        responses: {
+            /** @description Created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestView"];
+                };
+            };
+            /** @description An error: `{ "error": { code, message } }`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    removeRequestLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The request. */
+                id: components["schemas"]["RequestId"];
+                /** @description The link (`lnk_...`). */
+                link: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestView"];
+                };
+            };
+            /** @description An error: `{ "error": { code, message } }`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    setRequestParent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The request. */
+                id: components["schemas"]["RequestId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetParent"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestView"];
+                };
+            };
+            /** @description An error: `{ "error": { code, message } }`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    reviewWork: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The request. */
+                id: components["schemas"]["RequestId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewWork"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestView"];
+                };
+            };
+            /** @description An error: `{ "error": { code, message } }`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    submitWork: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The request. */
+                id: components["schemas"]["RequestId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubmitWork"];
             };
         };
         responses: {
@@ -7499,6 +11258,36 @@ export interface operations {
             };
         };
     };
+    archiveRoom: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The room. */
+                id: components["schemas"]["RoomId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Archived. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description An error: `{ "error": { code, message } }`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     listArtifacts: {
         parameters: {
             query?: never;
@@ -7659,6 +11448,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UploadStarted"];
+                };
+            };
+            /** @description An error: `{ "error": { code, message } }`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    joinRoom: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The room. */
+                id: components["schemas"]["RoomId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoomView"];
                 };
             };
             /** @description An error: `{ "error": { code, message } }`. */
@@ -7844,6 +11665,74 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Accepted"];
+                };
+            };
+            /** @description An error: `{ "error": { code, message } }`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getTurnMode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The room. */
+                id: components["schemas"]["RoomId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoomTurnMode"];
+                };
+            };
+            /** @description An error: `{ "error": { code, message } }`. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    setTurnMode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The room. */
+                id: components["schemas"]["RoomId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetTurnMode"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoomTurnMode"];
                 };
             };
             /** @description An error: `{ "error": { code, message } }`. */
