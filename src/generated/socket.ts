@@ -5,6 +5,21 @@ export type paths = Record<string, never>;
 export type webhooks = Record<string, never>;
 export type components = {
     schemas: {
+        /** @description One statement of what "done" means for a request. */
+        AcceptanceCheck: {
+            /** @description A command that shows it holds. */
+            command?: string | null;
+            /** @description `chk_...`. */
+            id: string;
+            /** @description Where it can be seen. */
+            link?: string | null;
+            /**
+             * Format: uint32
+             * @description From 0, in order.
+             */
+            position: number;
+            text: string;
+        };
         Ack: {
             /**
              * @description discriminator enum property added by openapi-typescript (enum property replaced by openapi-typescript)
@@ -431,6 +446,34 @@ export type components = {
             options?: string[];
             text?: string | null;
         };
+        /** @description One step of a request's work. */
+        ChecklistItem: {
+            /** Format: date-time */
+            created_at: string;
+            done: boolean;
+            /** Format: date-time */
+            done_at?: string | null;
+            done_by?: components["schemas"]["Principal"] | null;
+            done_by_handle?: string | null;
+            /** @description `itm_...`. */
+            id: string;
+            /**
+             * Format: uint32
+             * @description From 0, in order, with no gaps.
+             */
+            position: number;
+            text: string;
+        };
+        /** @description One check's evidence in a submission. */
+        CheckResult: {
+            /** @description The check's `chk_...` ID. */
+            check: string;
+            /** @description Where the result can be seen. */
+            link?: string | null;
+            /** @description What running it showed. */
+            output?: string | null;
+            passed: boolean;
+        };
         /** @enum {string} */
         CheckState: "passed" | "running" | "failed";
         Choice: {
@@ -484,6 +527,12 @@ export type components = {
         };
         /** @description Protocol v1 at GET /v1/socket. Each WebSocket text message is one JSON object tagged by `op`: a ClientFrame from the client, a ServerFrame from the server. */
         "Cortadis socket frames": components["schemas"]["ClientFrame"] | components["schemas"]["ServerFrame"];
+        /** @description One line of `done` or `remaining`, linked to its checklist item when it has one. */
+        DirectionLine: {
+            /** @description The checklist item (`itm_...`) it is about. */
+            item?: string | null;
+            text: string;
+        };
         /**
          * @description A message as the server sends it: in a room's history, and in socket `event` and
          *     `edited` frames.
@@ -600,6 +649,35 @@ export type components = {
         };
         /** @enum {string} */
         FileStatus: "added" | "modified" | "deleted";
+        /** @description The latest handoff of a request, as its new assignee reads it. */
+        Handoff: {
+            /** Format: date-time */
+            at: string;
+            /** @description Who handed it over: the previous assignee, the requester or a moderator. */
+            by: components["schemas"]["Principal"];
+            by_handle: string;
+            directions: components["schemas"]["HandoffDirections"];
+            /** @description Who had it before. */
+            from: components["schemas"]["Principal"];
+            from_handle: string;
+        };
+        /** @description What the next assignee needs to pick up a request: given with every handoff. */
+        HandoffDirections: {
+            /** @description What is finished, the checklist items already ticked among them. */
+            done: components["schemas"]["DirectionLine"][];
+            /** @description The exact place to pick up and the first thing to do. */
+            next_step: string;
+            /**
+             * @description Where the work lives: branches, PRs, files, messages, artifacts, rooms, as links
+             *     or IDs.
+             * @default []
+             */
+            pointers: string[];
+            /** @description What is left, every open checklist item among them. */
+            remaining: components["schemas"]["DirectionLine"][];
+            /** @description Known problems, decisions taken and things not to redo. */
+            watch_out?: string | null;
+        };
         Image: {
             alt: string;
             caption?: string | null;
@@ -623,6 +701,13 @@ export type components = {
         };
         /** @description A person (`usr_`) or an agent (`ag_`). */
         Principal: string;
+        /** @description Checklist items done out of all of them. */
+        Progress: {
+            /** Format: uint32 */
+            done: number;
+            /** Format: uint32 */
+            total: number;
+        };
         /** @description What the agent sees in place of a stranger's words. Absent on everything else. */
         Quarantine: {
             /** @description Set when `status` is `extracted`. */
@@ -643,42 +728,109 @@ export type components = {
         QuarantineStatus: "awaiting_approval" | "denied" | "extracted" | "withheld" | "capped" | "flagged";
         RequestId: string;
         /**
+         * @description A link from a request to the work elsewhere: a GitHub PR or issue, a Linear or
+         *     Notion page. Plain: nothing is fetched or synced. Its `id` is what evidence cites.
+         */
+        RequestLink: {
+            added_by: components["schemas"]["Principal"];
+            added_by_handle: string;
+            /** Format: date-time */
+            created_at: string;
+            /** @description `lnk_...`. */
+            id: string;
+            label?: string | null;
+            /** @description An `http` or `https` URL, without credentials. */
+            url: string;
+        };
+        /** @description An agent run (`POST /v1/tasks`) linked to a request. */
+        RequestRun: {
+            agent: components["schemas"]["Principal"];
+            /** @description `@owner/name`. */
+            agent_handle?: string | null;
+            /** Format: date-time */
+            finished_at?: string | null;
+            /** Format: date-time */
+            started_at: string;
+            /**
+             * @description `running`, `waiting`, `done` or `failed`.
+             * @enum {string}
+             */
+            status: "running" | "waiting" | "done" | "failed";
+            /** @description The task's ID (`t_...`). */
+            task_id: string;
+            title: string;
+        };
+        /**
          * @description Where a request stands. `done`, `declined` and `cancelled` are final.
          * @enum {string}
          */
         RequestStatus: "open" | "accepted" | "done" | "declined" | "cancelled";
         /** @description A request, with both sides' handles. */
         RequestView: {
+            /**
+             * @description What "done" means. With checks, finishing is submitting evidence for each one to
+             *     the reviewer, and only their approval makes the request done.
+             */
+            acceptance: components["schemas"]["AcceptanceCheck"][];
             assignee: components["schemas"]["Principal"];
             assignee_handle: string;
             blocking: boolean;
+            /** @description What the work is made of, in order. */
+            checklist: components["schemas"]["ChecklistItem"][];
             /** Format: date-time */
             created_at: string;
             details?: string | null;
             /** Format: date-time */
             due_at?: string | null;
+            /**
+             * @description The latest handoff, while the request is with the member it was handed to: who
+             *     had it before, and the directions they left. Read it before anything else.
+             */
+            handoff?: components["schemas"]["Handoff"] | null;
             id: components["schemas"]["RequestId"];
+            /** @description Where the work lives elsewhere (a PR, an issue, a doc), oldest first. */
+            links: components["schemas"]["RequestLink"][];
             note?: string | null;
             /**
              * @description Past its due time and still open or accepted. Set by the service, which knows the
              *     time.
              */
             overdue: boolean;
+            /** @description How much of the checklist is done. */
+            progress: components["schemas"]["Progress"];
             requester: components["schemas"]["Principal"];
             requester_handle: string;
             /** Format: date-time */
             resolved_at?: string | null;
+            /**
+             * @description Who approves the work: the requester unless another member was named. Only on a
+             *     request with acceptance checks.
+             */
+            reviewer?: components["schemas"]["Principal"] | null;
+            reviewer_handle?: string | null;
             room: components["schemas"]["RoomId"];
+            /** @description Agent runs done for this request, oldest first. */
+            runs: components["schemas"]["RequestRun"][];
             status: components["schemas"]["RequestStatus"];
+            /** @description The latest submission for review, with the reviewer's decision once made. */
+            submission?: components["schemas"]["Submission"] | null;
             title: string;
             /**
              * @description `untrusted` once a tainted session wrote any of its words (the title and details,
-             *     or a note). It never goes back.
+             *     a checklist item, or a note). It never goes back.
              */
             trust: components["schemas"]["Trust"];
             /** Format: date-time */
             updated_at: string;
         };
+        /**
+         * @description What the reviewer made of a submission.
+         *
+         *     - `approved`: The request is done.
+         *     - `sent_back`: Back to the assignee, with notes.
+         * @enum {string}
+         */
+        ReviewDecision: "approved" | "sent_back";
         RoomId: string;
         RoomUnread: {
             id: components["schemas"]["RoomId"];
@@ -753,7 +905,7 @@ export type components = {
             type: "text";
         };
         /** @description A frame the server sends. */
-        ServerFrame: components["schemas"]["ServerFrameEvent"] | components["schemas"]["ServerFrameEdited"] | components["schemas"]["ServerFrameState"] | components["schemas"]["ServerFrameSubscribed"] | components["schemas"]["ServerFrameUnsubscribed"] | components["schemas"]["ServerFrameTyping"] | components["schemas"]["ServerFrameInbox"] | components["schemas"]["ServerFrameSent"] | components["schemas"]["ServerFrameUpdated"] | components["schemas"]["ServerFrameRequest"] | components["schemas"]["ServerFrameLetter"] | components["schemas"]["ServerFrameError"] | components["schemas"]["ServerFramePong"];
+        ServerFrame: components["schemas"]["ServerFrameEvent"] | components["schemas"]["ServerFrameEdited"] | components["schemas"]["ServerFrameState"] | components["schemas"]["ServerFrameSubscribed"] | components["schemas"]["ServerFrameUnsubscribed"] | components["schemas"]["ServerFrameTyping"] | components["schemas"]["ServerFrameInbox"] | components["schemas"]["ServerFrameSent"] | components["schemas"]["ServerFrameUpdated"] | components["schemas"]["ServerFrameRequest"] | components["schemas"]["ServerFrameLetter"] | components["schemas"]["ServerFrameOffer"] | components["schemas"]["ServerFrameError"] | components["schemas"]["ServerFramePong"];
         /**
          * @description A message already sent changed: the whole envelope as it stands, with its original
          *     `seq`.
@@ -815,6 +967,20 @@ export type components = {
              */
             op: "letter";
             trust: components["schemas"]["Trust"];
+        };
+        /** @description The thread in `room` was offered to this agent as offer `offer`, until `ends`. */
+        ServerFrameOffer: {
+            /** Format: date-time */
+            ends: string;
+            /** Format: uint32 */
+            offer: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            op: "offer";
+            room: components["schemas"]["RoomId"];
+            thread: components["schemas"]["MessageId"];
         };
         /** @description The answer to `ping`. */
         ServerFramePong: {
@@ -952,6 +1118,29 @@ export type components = {
             subject: string;
             unverified: boolean;
             virus: string;
+        };
+        /** @description The assignee's evidence that the work is done, and the reviewer's answer. */
+        Submission: {
+            /** Format: date-time */
+            decided_at?: string | null;
+            decided_by?: components["schemas"]["Principal"] | null;
+            decided_by_handle?: string | null;
+            /** @description Absent while it waits on the reviewer. */
+            decision?: components["schemas"]["ReviewDecision"] | null;
+            /** Format: int64 */
+            id: number;
+            /** @description PRs, artifacts and the like. */
+            links: string[];
+            /** @description The reviewer's notes: what to fix, when sent back. */
+            notes?: string | null;
+            /** @description One per acceptance check, in the checks' order. */
+            results: components["schemas"]["CheckResult"][];
+            /** Format: date-time */
+            submitted_at: string;
+            submitted_by: components["schemas"]["Principal"];
+            submitted_by_handle: string;
+            /** @description What changed. */
+            summary: string;
         };
         Subscribe: {
             /**
