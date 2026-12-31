@@ -53,6 +53,11 @@ export type components = {
             amount: number;
             label: string;
         };
+        /**
+         * @description What kind of step an approval asks for.
+         * @enum {string}
+         */
+        ApprovalKind: "execute" | "edit" | "fetch" | "other";
         Bar: {
             /** Format: double */
             after: number;
@@ -79,11 +84,20 @@ export type components = {
             steps: components["schemas"]["Step"][];
             title: string;
         } | {
+            /** @description A short label for what is asked, such as `Run a command`. */
+            action?: string | null;
+            /** @description The name of the agent that asks. */
+            agent?: string | null;
             /** @constant */
             block: "approval";
             /** @description Why the agent wants to run it. */
             body: string;
             command: string;
+            /** @description The working directory where the step would run. */
+            cwd?: string | null;
+            kind?: components["schemas"]["ApprovalKind"] | null;
+            /** @description The name of the machine where the step would run. */
+            machine?: string | null;
             /** @description The task this step belongs to, if any. */
             task?: string | null;
         } | {
